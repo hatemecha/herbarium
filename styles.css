@@ -247,6 +247,8 @@ body {
   justify-content: center; gap: 8px; background: var(--bg);
 }
 .derrota[hidden] { display: none; }
+.herbario:has(.derrota:not([hidden])) .catalogo { z-index: 4; visibility: hidden; }
+.herbario:has(.derrota:not([hidden])) .tarot-mazo:not([hidden]) { visibility: visible; }
 .derrota:not([hidden]) { animation: derrota-aparece 1.2s steps(6, end) both; }
 .derrota-texto { margin: 0; color: var(--ink); }
 .derrota-boton {

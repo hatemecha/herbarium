@@ -656,6 +656,7 @@ function crearPartida(dom, roles, frames, reducido, alDerrota, descubrimientos, 
         : `Recuperás ${retiroVista.energia} de energía.`) : (planta && !panelId ? textoFicha(planta, jardin.ataque(planta)) : null),
       palaActiva: usandoPala,
       bloqueado: caido || director.enRecompensa(),
+      contemplando: caido,
       palaLista,
     });
     catalogo.alinear();

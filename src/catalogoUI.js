@@ -307,7 +307,7 @@ export function crearCatalogoUI({ contenedor, tipos, animadores, roles, alElegir
       if (consultable && !mazoDisponible) mazoPulsoHasta = t + FEEDBACK.oleada;
       if (!consultable) mazoPulsoHasta = 0;
       mazoDisponible = consultable;
-      mazo.disabled = bloqueado;
+      mazo.disabled = bloqueado && !contemplando;
       if (!mazo.hidden) {
         const pulso = Math.max(0, (mazoPulsoHasta - t) / FEEDBACK.oleada);
         pintarHerramienta(mazo, lienzoMazo, 'Mazo', MAZO, tintaMazo(roles), false, pulso, reducido);
