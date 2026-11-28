@@ -382,15 +382,11 @@ function crearPartida(dom, roles, frames, reducido, alDerrota, descubrimientos, 
       director.revelarDesde(t);
       dibujar();
     },
-    alContinuar() {
-      if (!habilitado()) return;
-      presentarPremio(0, true);
-      dibujar();
-    },
   });
 
   tarotUI = crearTarotUI({
-    escenario: dom.escenario, hud: dom.escenario, foco: dom.canvas, habilitado,
+    escenario: dom.escenario, mazo: catalogo.mazo, foco: dom.canvas, habilitado,
+    alMostrarMazo: dibujar,
     tarot: crearTarot(semilla, Object.keys(ARCANOS).map(Number)),
     alAbrir() {
       gestos.cancelar();
@@ -403,8 +399,8 @@ function crearPartida(dom, roles, frames, reducido, alDerrota, descubrimientos, 
     },
   });
 
-  function presentarPremio(dt, continuar = false) {
-    const premio = director.presentar(dt, estado, { rapido: reducido.matches, continuar });
+  function presentarPremio(dt) {
+    const premio = director.presentar(dt, estado, { rapido: reducido.matches });
     if (premio) premios[premio.tipo]++;
     if (premio?.tipo === 'tarot') {
       const finalizar = () => !eventosUI.signal.aborted && director.finalizarTarot(premio);
@@ -658,9 +654,11 @@ function crearPartida(dom, roles, frames, reducido, alDerrota, descubrimientos, 
       panel: panelId,
       herramienta: usandoPala ? (retiroVista?.energia == null ? 'Elegí una planta para retirar.'
         : `Recuperás ${retiroVista.energia} de energía.`) : (planta && !panelId ? textoFicha(planta, jardin.ataque(planta)) : null),
+      palaActiva: usandoPala,
       bloqueado: caido || director.enRecompensa(),
       palaLista,
     });
+    catalogo.alinear();
     recompensaUI.actualizar(vistaOleada, (mensaje) => texto(dom.anuncio, mensaje));
   }
 

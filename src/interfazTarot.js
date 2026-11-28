@@ -1,22 +1,56 @@
 import { ARCANOS, describirArcano } from './efectosTarot.js';
-import { alinearSalida, crearRotulo, prepararSalida, presentar, superficie } from './interfazPixel.js';
-import { ilustrarArcano } from './sprites/tarot.js';
+import { alinearSalida, crearRotulo, prepararSalida, presentar, superficie, vestirMarco } from './interfazPixel.js';
+import { ilustrarArcano, reversoArcano } from './sprites/tarot.js';
 
 const orientacion = carta => carta.invertida ? 'Invertida' : 'Derecha';
-const titulo = carta => ARCANOS[carta.id].nombre + ' · ' + orientacion(carta);
+const romanos = ['', 'I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX', 'X', 'XI', 'XII', 'XIII', 'XIV', 'XV', 'XVI', 'XVII', 'XVIII', 'XIX', 'XX', 'XXI'];
+const titulo = carta => [romanos[carta.id], ARCANOS[carta.id].nombre, orientacion(carta)].filter(Boolean).join(' · ');
 
 function crearLaminaArcano(carta) {
   const imagen = ilustrarArcano(carta.id, carta.invertida);
   const salida = document.createElement('canvas');
   salida.className = 'raster-ui tarot-lamina';
   salida.setAttribute('aria-hidden', 'true');
+  let pose = imagen;
+  let zoomActual = 2;
+  function ajustar(zoom = zoomActual) {
+    zoomActual = zoom;
+    const dpr = window.devicePixelRatio || 1;
+    prepararSalida(salida, imagen.width, imagen.height, Math.max(1, Math.round(zoom * dpr)), dpr);
+    presentar(pose, salida);
+    alinearSalida(salida, dpr);
+  }
   return {
     salida,
-    ajustar(zoom = 2) {
-      const dpr = window.devicePixelRatio || 1;
-      prepararSalida(salida, imagen.width, imagen.height, Math.max(1, Math.round(zoom * dpr)), dpr);
-      presentar(imagen, salida);
-      alinearSalida(salida, dpr);
+    ajustar,
+    revelar() {
+      if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+      const reverso = reversoArcano();
+      const anchos = [imagen.width, 30, 12, 4, 18, 32];
+      const poses = anchos.map((ancho, i) => {
+        const raster = superficie(imagen.width, imagen.height);
+        const ctx = raster.getContext('2d');
+        const izquierda = (imagen.width - ancho) / 2;
+        ctx.imageSmoothingEnabled = false;
+        ctx.drawImage(i < 3 ? reverso : imagen, izquierda, 0, ancho, imagen.height);
+        return raster;
+      });
+      poses.push(imagen);
+      let anterior;
+      const inicio = performance.now();
+      function fotograma(ahora) {
+        if (!salida.isConnected) return;
+        const indice = Math.min(poses.length - 1, Math.max(0, Math.floor((ahora - inicio) / 95)));
+        if (anterior !== indice) {
+          anterior = indice;
+          pose = poses[indice];
+          ajustar();
+        }
+        if (indice < poses.length - 1) requestAnimationFrame(fotograma);
+      }
+      pose = poses[0];
+      ajustar();
+      requestAnimationFrame(fotograma);
     },
   };
 }
@@ -78,7 +112,7 @@ export function mostrarTarotCatalogo(lista, ficha, cartas) {
   return ajustar;
 }
 
-export function crearTarotUI({ escenario, hud, tarot, alResponder, alAbrir, foco, habilitado }) {
+export function crearTarotUI({ escenario, mazo, tarot, alResponder, alAbrir, alMostrarMazo, foco, habilitado }) {
   const dialogo = document.createElement('dialog');
   dialogo.dataset.interfaz = '';
   dialogo.className = 'tarot-dialogo';
@@ -86,58 +120,37 @@ export function crearTarotUI({ escenario, hud, tarot, alResponder, alAbrir, foco
   const cuerpo = document.createElement('section');
   dialogo.append(cuerpo);
   escenario.append(dialogo);
-  const mazo = document.createElement('button');
-  mazo.type = 'button';
-  mazo.className = 'tarot-mazo';
-  mazo.dataset.interfaz = '';
-  mazo.setAttribute('aria-haspopup', 'dialog');
-  mazo.hidden = true;
-  const pila = document.createElement('canvas');
-  pila.className = 'raster-ui';
-  pila.setAttribute('aria-hidden', 'true');
-  mazo.append(pila);
-  const sello = superficie(13, 15);
-  const ctx = sello.getContext('2d');
-  ctx.fillStyle = '#8e826a';
-  ctx.fillRect(3, 1, 9, 12);
-  ctx.fillStyle = '#131511';
-  ctx.fillRect(4, 2, 7, 10);
-  ctx.fillStyle = '#c3bba5';
-  ctx.fillRect(1, 3, 9, 12);
-  ctx.fillStyle = '#131511';
-  ctx.fillRect(2, 4, 7, 10);
-  ctx.fillStyle = '#c3bba5';
-  ctx.fillRect(5, 7, 1, 4);
-  ctx.fillRect(4, 8, 3, 2);
-  const rotuloMazo = crearRotulo(mazo, 'Mazo', { escala: 1.5 });
-  hud.append(mazo);
 
   let fase;
   let roto = false;
+  let esperaSalida;
+  let esperaRevelacion;
   let rotulos = [];
   let lamina;
   let origen;
 
   function ajustar() {
-    if (!mazo.hidden) {
-      const dpr = window.devicePixelRatio || 1;
-      prepararSalida(pila, sello.width, sello.height, Math.max(1, Math.round(dpr)), dpr);
-      presentar(sello, pila);
-      alinearSalida(pila, dpr);
-      rotuloMazo.actualizar();
-    }
     if (!dialogo.open) return;
+    const dpr = window.devicePixelRatio || 1;
+    for (const opcion of cuerpo.querySelectorAll('button')) {
+      vestirMarco(opcion, getComputedStyle(opcion).getPropertyValue('--tarot-borde').trim(), dpr, 1.5);
+    }
     for (const rotulo of rotulos) rotulo.actualizar();
     lamina?.ajustar(window.innerHeight < 450 ? 1.5 : window.innerWidth < 640 ? 2 : 3);
+    for (const rotulo of rotulos) rotulo.alinear();
   }
 
   function texto(padre, etiqueta, valor) {
     const nodo = document.createElement(etiqueta);
     if (etiqueta === 'h2') nodo.tabIndex = -1;
     padre.append(nodo);
+    const ajustarLineas = etiqueta !== 'button' || padre.classList.contains('tarot-opciones');
     const rotulo = crearRotulo(nodo, valor, {
       escala: etiqueta === 'h2' ? 2 : 1.5,
-      ancho: () => nodo.clientWidth - (etiqueta === 'button' ? 24 : 0),
+      ancho: ajustarLineas ? () => {
+        const estilo = getComputedStyle(nodo);
+        return nodo.clientWidth - parseFloat(estilo.paddingLeft) - parseFloat(estilo.paddingRight);
+      } : null,
       centro: etiqueta !== 'button',
       cursor: etiqueta === 'button',
       interlineado: 2,
@@ -157,6 +170,7 @@ export function crearTarotUI({ escenario, hud, tarot, alResponder, alAbrir, foco
     fase = nueva;
     dialogo.setAttribute('aria-label', nueva === 'mazo' ? 'Arcanos activos' : 'Tarot');
     cuerpo.dataset.fase = nueva;
+    cuerpo.classList.remove('tarot-guardar', 'tarot-resolviendo');
     cuerpo.replaceChildren();
     rotulos = [];
     lamina = null;
@@ -175,6 +189,8 @@ export function crearTarotUI({ escenario, hud, tarot, alResponder, alAbrir, foco
     (origen?.isConnected ? origen : foco).focus({ preventScroll: true });
   }
 
+  const movimientoReducido = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
+
   function revelar(carta, continuar) {
     cambiar('carta');
     const encabezado = texto(cuerpo, 'h2', titulo(carta));
@@ -184,14 +200,23 @@ export function crearTarotUI({ escenario, hud, tarot, alResponder, alAbrir, foco
     for (const linea of detalle(carta, false)) texto(cuerpo, 'p', linea);
     const revelada = performance.now();
     boton(cuerpo, 'Volver al jardín', evento => {
-      if (evento.detail > 0 && performance.now() - revelada < 240) return;
-      continuar();
+      if (evento.detail > 0 && !movimientoReducido() && performance.now() - revelada < 300) return;
+      if (fase !== 'carta' || document.hidden) return;
+      if (matchMedia('(prefers-reduced-motion: reduce)').matches) {
+        continuar();
+        return;
+      }
+      const control = evento.currentTarget;
+      control.disabled = true;
+      cuerpo.classList.add('tarot-guardar');
+      esperaSalida = setTimeout(continuar, 390);
     });
     mostrar(encabezado);
+    lamina.revelar();
   }
 
   function consultar(indice = 0) {
-    const cartas = tarot.mazo();
+    const cartas = tarot.mazo().sort((a, b) => a.id - b.id || Number(a.invertida) - Number(b.invertida));
     const carta = cartas[indice];
     cambiar('mazo');
     const encabezado = texto(cuerpo, 'h2', 'Arcanos activos');
@@ -203,19 +228,31 @@ export function crearTarotUI({ escenario, hud, tarot, alResponder, alAbrir, foco
     navegacion.className = 'tarot-navegacion';
     cuerpo.append(navegacion);
     if (cartas.length > 1) {
-      boton(navegacion, 'Anterior', () => consultar((indice + cartas.length - 1) % cartas.length));
-      boton(navegacion, 'Siguiente', () => consultar((indice + 1) % cartas.length));
+      const selector = document.createElement('select');
+      selector.className = 'tarot-indice';
+      selector.setAttribute('aria-label', 'Elegir arcano activo');
+      for (const [i, disponible] of cartas.entries()) {
+        const opcion = new Option(titulo(disponible) + ' · Nivel ' + disponible.nivel, i);
+        selector.append(opcion);
+      }
+      selector.value = indice;
+      selector.addEventListener('change', () => {
+        consultar(Number(selector.value));
+        cuerpo.querySelector('select')?.focus();
+      });
+      navegacion.append(selector);
     }
     boton(navegacion, 'Cerrar mazo', cerrar);
     mostrar(encabezado);
   }
 
-  mazo.addEventListener('click', () => {
+  function abrirMazo(control = mazo) {
     if (fase || !habilitado() || !tarot.mazo().length) return;
-    origen = mazo;
+    origen = control;
     alAbrir();
     consultar();
-  });
+  }
+  mazo.addEventListener('click', () => abrirMazo());
   mazo.addEventListener('pointerdown', evento => evento.stopPropagation());
   dialogo.addEventListener('cancel', evento => {
     evento.preventDefault();
@@ -243,22 +280,32 @@ export function crearTarotUI({ escenario, hud, tarot, alResponder, alAbrir, foco
           if (!carta) return;
           alResponder(carta);
           mazo.hidden = false;
-          revelar(carta, () => {
-            if (roto || fase !== 'carta' || document.hidden || !tarot.cerrar(pregunta)) return;
+          const presentarCarta = () => revelar(carta, () => {
+            if (roto || fase !== 'carta' || !tarot.cerrar(pregunta)) return;
             finalizar();
             cerrar();
+            alMostrarMazo?.();
             ajustar();
           });
+          if (movimientoReducido()) presentarCarta();
+          else {
+            fase = 'resolviendo';
+            cuerpo.classList.add('tarot-resolviendo');
+            opciones.inert = true;
+            esperaRevelacion = setTimeout(presentarCarta, 360);
+          }
         });
       }
       mostrar(encabezado);
     },
+    consultar: abrirMazo,
     abierta: () => dialogo.open,
     ajustar,
     destruir() {
       roto = true;
+      clearTimeout(esperaSalida);
+      clearTimeout(esperaRevelacion);
       dialogo.remove();
-      mazo.remove();
     },
   };
 }

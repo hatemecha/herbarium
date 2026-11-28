@@ -1,3 +1,4 @@
+import { TERMINUS_12 } from './terminus12.js';
 import { alinearPixel } from './escala.js';
 
 // Terminus usa una celda de 6 × 12 a su tamaño nativo de 12 px.
@@ -8,13 +9,9 @@ export const ALTO_TEXTO = 12;
 export const INTERLINEADO_LECTURA = 2;
 const tinta = new Map();
 const posiciones = new WeakMap();
-let fuenteLista = false;
 
 export function cargarFuentePixel() {
-  return document.fonts.load(FUENTE_PIXEL).then((fuentes) => {
-    fuenteLista = fuentes.some((fuente) => fuente.status === 'loaded');
-    return fuenteLista;
-  });
+  return document.fonts.load(FUENTE_PIXEL).then(fuentes => fuentes.some(fuente => fuente.status === 'loaded'));
 }
 
 export function superficie(ancho, alto) {
@@ -32,18 +29,15 @@ function glifo(letra, color) {
   const clave = `${color}:${letra}`;
   if (tinta.has(clave)) return tinta.get(clave);
   const lienzo = superficie(AVANCE, ALTO_TEXTO);
-  const ctx = lienzo.getContext('2d', { willReadFrequently: true });
-  ctx.font = FUENTE_PIXEL;
-  ctx.fillText(letra, 0, BASE_TEXTO);
-  const mascara = ctx.getImageData(0, 0, AVANCE, ALTO_TEXTO);
-  for (let i = 3; i < mascara.data.length; i += 4) {
-    mascara.data[i] = mascara.data[i] >= 56 ? 255 : 0;
-  }
-  ctx.putImageData(mascara, 0, 0);
-  ctx.globalCompositeOperation = 'source-in';
+  const ctx = lienzo.getContext('2d');
+  const datos = TERMINUS_12[letra.codePointAt(0)] ?? TERMINUS_12[63];
   ctx.fillStyle = color;
-  ctx.fillRect(0, 0, AVANCE, ALTO_TEXTO);
-  if (fuenteLista) tinta.set(clave, lienzo);
+  for (let i = 0; i < AVANCE * ALTO_TEXTO; i++) {
+    const inicio = 2 * Math.floor(i / 8);
+    const byte = parseInt(datos.slice(inicio, inicio + 2), 16);
+    if (byte & (128 >> (i % 8))) ctx.fillRect(i % AVANCE, Math.floor(i / AVANCE), 1, 1);
+  }
+  tinta.set(clave, lienzo);
   return lienzo;
 }
 
@@ -75,9 +69,9 @@ export function pintarMarco(ctx, ancho, alto, fondo, borde, grosor = 1) {
   }
 }
 
-export function vestirMarco(elemento, borde, dpr) {
-  const k = Math.max(1, Math.round(dpr));
-  const clave = `${borde}/${dpr}`;
+export function vestirMarco(elemento, borde, dpr, escala = 1) {
+  const k = Math.max(1, Math.round(escala * dpr));
+  const clave = `${borde}/${k}/${dpr}`;
   if (elemento.dataset.marcoPixel === clave) return;
   elemento.dataset.marcoPixel = clave;
   const origen = superficie(7, 7);
@@ -125,7 +119,11 @@ export function alinearSalida(lienzo, dpr, limites) {
   // físicos evita el recorte/remuestreo de la caja CSS fraccionaria en Chromium.
   const x = alinearPixel(left, dpr);
   const y = alinearPixel(top, dpr);
-  lienzo.style.transform = `matrix(${1 / dpr}, 0, 0, ${1 / dpr}, ${x}, ${y})`;
+  // Las respuestas viajan con su botón al animar o desplazar la pregunta.
+  const local = lienzo.closest('.tarot-dialogo [data-fase="pregunta"]');
+  lienzo.style.transform = local
+    ? `translate3d(${x - left}px, ${y - top}px, 0) scale(${1 / dpr})`
+    : `matrix(${1 / dpr}, 0, 0, ${1 / dpr}, ${x}, ${y})`;
   if (limites) {
     aplicarRecorte(lienzo, x, y, dpr, limites.left, limites.top,
       limites.left + limites.width, limites.top + limites.height);
@@ -206,6 +204,9 @@ export function crearRotulo(padre, valor, { escala = 2, ancho = null, centro = f
   let anterior;
 
   return {
+    alinear() {
+      if (posiciones.has(salida) && !salida.hidden) alinearSalida(salida, window.devicePixelRatio || 1);
+    },
     actualizar(nuevo = valor) {
       valor = nuevo;
       if (texto.textContent !== valor) texto.textContent = valor;
@@ -223,7 +224,7 @@ export function crearRotulo(padre, valor, { escala = 2, ancho = null, centro = f
       const control = cursor && padre.closest('button');
       const marcado = control && (control.getAttribute('aria-pressed') === 'true' || control.matches(':focus-visible'));
       const acento = estilo.getPropertyValue('--spark').trim();
-      const clave = JSON.stringify([valor, color, acento, limite, k, dpr, marcado, fuenteLista]);
+      const clave = JSON.stringify([valor, color, acento, limite, k, dpr, marcado]);
       if (clave !== anterior) {
         anterior = clave;
         const lineas = repartirTexto(valor, limite);

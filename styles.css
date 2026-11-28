@@ -165,6 +165,7 @@ body {
   image-rendering: pixelated;
 }
 .herbario-campo {
+  position: relative;
   flex: 1 1 auto;
   min-height: 0;
   display: flex;
@@ -192,21 +193,31 @@ body {
 }
 .escenario-evento .pixel-posicion, .catalogo-descripcion .pixel-posicion { margin-inline: auto; }
 .catalogo {
-  position: relative;
+  --columnas-catalogo: 4;
+  position: absolute;
+  inset: auto 0 0;
   display: grid;
-  grid-template-columns: repeat(4, auto);
+  grid-template-columns: repeat(var(--columnas-catalogo), auto);
   justify-content: center;
   gap: 14px;
-  padding-block: 14px calc(var(--alto-ayuda, 24px) + 8px);
+  pointer-events: none;
   z-index: 2;
 }
+.catalogo button { pointer-events: auto; }
 .catalogo-descripcion {
-  position: absolute; inset-inline: 0; bottom: 0; margin: 0; height: var(--alto-ayuda, 44px);
+  position: absolute; inset-inline: 0; bottom: calc(100% + 6px); margin: 0;
   color: var(--ink);
 }
-.catalogo > .pala { position: absolute; inset-inline-end: 0; bottom: 0; touch-action: manipulation; }
-.catalogo > .pala[hidden] { display: none; }
-.catalogo:has(> .pala:not([hidden])) .catalogo-descripcion { inset-inline-end: 52px; }
+.catalogo-herramientas {
+  grid-column: 1 / -1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+}
+.catalogo-herramientas:not(:has(> :not([hidden]))) { display: none; }
+.catalogo-herramientas > [hidden] { display: none; }
+.catalogo-herramientas > .carta { touch-action: manipulation; }
 .recompensa button {
   display: grid; place-items: center; min-width: 44px; min-height: 44px;
   padding: 0; border: 0; background: none; color: var(--ink); cursor: pointer;
@@ -218,9 +229,11 @@ body {
   background: var(--bg);
 }
 .recompensa[hidden] { display: none; }
+.recompensa:focus { outline: none; }
 .recompensa p { width: 100%; margin: 0; color: var(--ink); }
 .recompensa p .pixel-posicion { margin-inline: auto; }
 .recompensa button { padding-inline: 8px; color: var(--spark); }
+.recompensa button[hidden] { visibility: hidden; }
 .escenario-evento[data-evento="oleada"] { color: var(--ink); animation: aviso-oleada 2.2s steps(2, end) both; }
 @keyframes aviso-oleada { 0% { opacity: 0.45; } 15%, 80% { opacity: 1; } 100% { opacity: 0.55; } }
 .carta { position: relative; display: grid; place-items: center; min-width: 44px; min-height: 44px; padding: 0; border: 0; background: none; line-height: 0; cursor: pointer; }
@@ -244,21 +257,33 @@ body {
 .energia[data-pulso="compra"] .energia-lienzo { filter: brightness(1.35); }
 @keyframes derrota-aparece { from { opacity: 0; } to { opacity: 1; } }
 @media (max-width: 52rem) {
-  .herbario { --gutter: 12px; --escala-carta: 1.55; }
-  .catalogo { grid-template-columns: repeat(3, auto); gap: 10px; }
+  .herbario { --gutter: 12px; --escala-carta: 1.6; }
 }
-@media (max-width: 28rem) {
-  .catalogo { grid-template-columns: repeat(2, auto); }
+@media (max-width: 52rem), (orientation: landscape) and (max-height: 32rem) {
+  .catalogo {
+    inset-inline: -6px;
+    gap: 6px;
+  }
 }
 @media (max-width: 360px) {
   .herbario { --escala-carta: 1.28; }
   .energia { --energia-em: 32px; }
 }
 @media (orientation: landscape) and (max-height: 32rem) {
-  .herbario { --escala-carta: 1.4; padding-block: 8px; }
+  .herbario { --escala-carta: 1.5; padding-block: 8px; }
   .energia { --energia-em: 32px; }
-  .herbario-campo { flex-direction: row; }
-  .catalogo { flex: none; grid-template-columns: repeat(3, auto); align-content: center; gap: 8px; min-width: 216px; padding-top: 0; }
+  .catalogo {
+    --catalogo-apaisado: 1;
+    --columnas-catalogo: 1;
+    inset-inline: auto 0;
+    inline-size: min(176px, 44%);
+    gap: 4px;
+    justify-content: stretch;
+  }
+  .catalogo-herramientas {
+    gap: 4px;
+  }
+  .catalogo-herramientas > .carta { min-inline-size: 84px; }
 }
 @media (prefers-reduced-motion: reduce) {
   .herbario *, .herbario *::before, .herbario *::after { animation: none !important; transition: none !important; }
@@ -271,14 +296,17 @@ body {
 }
 
 .tarot-dialogo {
+  --tarot-tinta: #eee9d9;
+  --tarot-papel: #101110;
+  --tarot-borde: #777467;
   position: fixed;
   inset: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
   margin: auto;
   padding: 0;
   border: 0;
-  color: #e4dec9;
+  color: var(--tarot-tinta);
   background: transparent;
-  inline-size: min(36rem, calc(100% - 2rem - env(safe-area-inset-left) - env(safe-area-inset-right)));
+  inline-size: min(35rem, calc(100% - 16px - env(safe-area-inset-left) - env(safe-area-inset-right)));
   max-block-size: calc(100dvh - 2rem - env(safe-area-inset-top) - env(safe-area-inset-bottom));
   overflow: auto;
   overscroll-behavior: contain;
@@ -286,14 +314,19 @@ body {
 }
 
 .tarot-dialogo::backdrop {
-  background: #070807;
+  background: #090a09;
 }
 
 @media (prefers-reduced-motion: no-preference) {
-  .tarot-dialogo[open]::backdrop { animation: tarot-negro 360ms ease-out both; }
-  .tarot-dialogo [data-fase] { animation: tarot-negro 240ms ease-out both; }
-  .tarot-dialogo [data-fase="pregunta"] { animation-delay: 180ms; }
+  .tarot-dialogo[open]::backdrop { animation: tarot-negro 780ms ease-in-out both; }
+  .tarot-dialogo [data-fase="pregunta"]:not(.tarot-resolviendo) { animation: tarot-negro 360ms ease-out both; }
+  .tarot-dialogo .tarot-resolviendo { animation: tarot-apagar 340ms ease-in both; }
+  .tarot-dialogo [data-fase="carta"] > :is(h2, p, button) { animation: tarot-negro 440ms 380ms ease-out both; }
+  .tarot-dialogo .tarot-guardar { animation: tarot-apagar 390ms ease-in both; }
+  .tarot-dialogo:has(.tarot-guardar)::backdrop { animation: tarot-apagar 390ms ease-in both; }
 }
+
+@keyframes tarot-apagar { to { opacity: 0; } }
 
 @keyframes tarot-negro {
   from { opacity: 0; }
@@ -305,31 +338,46 @@ body {
 .tarot-dialogo h2:focus { outline: none; }
 .tarot-dialogo p { margin: .5rem 0; color: #c3bba5; }
 .tarot-dialogo .pixel-posicion { margin-inline: auto; }
-.tarot-dialogo button,
-.tarot-mazo {
+.tarot-dialogo [data-fase="pregunta"] .pixel-posicion > canvas { position: absolute; }
+.tarot-dialogo button {
   cursor: pointer;
-  background: #131511;
-  border: 1px solid #4c5144;
-  color: #e4dec9;
+  background: var(--tarot-papel) padding-box;
+  border: var(--borde-pausa, 3px) solid transparent;
+  border-image-repeat: stretch;
+  color: inherit;
   min-block-size: 44px;
-  padding: .5rem .75rem;
+  padding: 6px 8px;
   line-height: 1;
 }
 
-.tarot-dialogo button:focus-visible,
-.tarot-mazo:focus-visible { outline: 2px solid #d19a53; outline-offset: 2px; }
 .tarot-dialogo button:hover,
-.tarot-mazo:hover { border-color: #b8a989; }
+.tarot-dialogo button:focus-visible { background-color: #22231f; }
+.tarot-dialogo button:focus-visible { outline: 2px solid var(--tarot-tinta); outline-offset: -3px; }
 .tarot-opciones { display: grid; gap: .5rem; }
-.tarot-opciones button { width: 100%; text-align: start; }
+.tarot-dialogo [data-fase="pregunta"] { padding: 8px; }
+.tarot-dialogo [data-fase="pregunta"] h2 { margin-bottom: 20px; }
+.tarot-opciones button {
+  min-inline-size: 0;
+  width: 100%;
+  text-align: start;
+}
 .tarot-opciones .pixel-posicion { margin-inline: 0; }
 .tarot-dialogo .tarot-navegacion { display: flex; gap: .5rem; justify-content: center; flex-wrap: wrap; }
 .tarot-dialogo > section > button, .tarot-navegacion { margin-top: 1rem; }
-.tarot-mazo { position: absolute; z-index: 4; inset: auto max(.75rem, env(safe-area-inset-right)) max(.75rem, env(safe-area-inset-bottom)) auto; display: flex; align-items: center; gap: .375rem; }
-.tarot-mazo[hidden] { display: none; }
 .registro-grupos:has([data-grupo="tarot"]) { flex-wrap: wrap; }
 .registro-lista [data-arcano] { padding-block: .35rem; }
 
 .derrota details { color: var(--ink); text-align: center; background: var(--panel); padding: .25rem .5rem; max-inline-size: calc(100% - 2rem); max-block-size: min(12rem, 52%); overflow: auto; }
 .derrota summary { cursor: pointer; }
 .derrota details p { margin: .5rem 0; white-space: pre-line; }
+
+.tarot-indice { max-inline-size: 100%; min-block-size: 44px; padding: .5rem; color: inherit; background: var(--tarot-papel); border: 1px solid var(--tarot-borde); font: inherit; }
+
+
+@media (prefers-reduced-motion: no-preference) {
+  .tarot-guardar > .pixel-posicion:has(.tarot-lamina) { animation: tarot-guardar 350ms steps(3, end) both; }
+}
+
+@keyframes tarot-guardar {
+  to { clip-path: inset(47% 24%); opacity: .25; }
+}

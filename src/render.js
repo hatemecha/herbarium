@@ -476,7 +476,7 @@ export function crearRenderer({ tablero, salida, roles, frames }) {
         if (mostrarVida) {
           const ancho = 10;
           const px = x + 3;
-          const py = y + 15;
+          const py = y + 13;
           const lleno = Math.max(0, Math.ceil(ancho * Math.max(0, planta.vida) / planta.vidaMax));
           const critica = planta.vida <= planta.vidaMax * FEEDBACK.critico;
           ctxLuminosa.fillStyle = rgb(roles.cuadricula);

@@ -8,10 +8,11 @@ const SIMBOLOS = {
 };
 const REVELAR = 1.65;
 
-export function crearRecompensaUI({ escenario, roles, reducido, alRevelar, alContinuar }) {
+export function crearRecompensaUI({ escenario, roles, reducido, alRevelar }) {
   const raiz = document.createElement('section');
   raiz.className = 'recompensa';
   raiz.hidden = true;
+  raiz.tabIndex = -1;
   raiz.dataset.interfaz = '';
   raiz.setAttribute('aria-label', 'Recompensa de oleada');
   const simbolo = document.createElement('canvas');
@@ -54,8 +55,7 @@ export function crearRecompensaUI({ escenario, roles, reducido, alRevelar, alCon
 
   boton.addEventListener('focus', () => accion.actualizar());
   boton.addEventListener('click', () => {
-    if (revelado) alContinuar();
-    else alRevelar(REVELAR);
+    if (!revelado) alRevelar(REVELAR);
   });
 
   return {
@@ -84,12 +84,14 @@ export function crearRecompensaUI({ escenario, roles, reducido, alRevelar, alCon
       const texto = mostrar ? (resultado.tipo === 'energia' ? `+${resultado.energia} de energía`
         : resultado.tipo === 'tarot' ? 'Acceso al tarot' : 'Sin bonificación') : 'Recompensa';
       mensaje.actualizar(texto);
-      accion.actualizar(mostrar ? 'Continuar' : 'Ver resultado');
+      if (mostrar && boton === document.activeElement) raiz.focus({ preventScroll: true });
+      boton.hidden = mostrar;
+      accion.actualizar(mostrar ? '' : 'Ver resultado');
       if (mostrar && !revelado) anunciar(texto);
       revelado = mostrar;
       if (!enfocada) {
         enfocada = true;
-        boton.focus({ preventScroll: true });
+        (mostrar ? raiz : boton).focus({ preventScroll: true });
       }
       alinearSalida(simbolo, window.devicePixelRatio || 1);
     },

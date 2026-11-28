@@ -1,6 +1,6 @@
 import { superficie, pintarMarco } from '../interfazPixel.js';
 
-const tinta = '#171a20';
+const tinta = '#101110';
 const hueso = '#e6d6a8';
 const ocre = '#d19a53';
 const musgo = '#657755';
@@ -9,12 +9,31 @@ const oxido = '#a65046';
 const sombra = '#393c47';
 const piel = '#c88863';
 const lino = '#b8a989';
+const cobre = '#9c7556';
+const hoja = '#899467';
+const aguaClara = '#91aab0';
+const terracota = '#ce7562';
+const luz = '#f1deb5';
+
+const tonosGrabado = ['#101110', '#343531', '#777467', '#c8c2af', '#eee9d9'];
+const tintasGrabado = new Map();
+
+function tintaGrabada(color) {
+  if (!tintasGrabado.has(color)) {
+    const rgb = [...color.slice(1).matchAll(/../g)].map(([canal]) => parseInt(canal, 16));
+    const luma = rgb[0] * 0.2126 + rgb[1] * 0.7152 + rgb[2] * 0.0722;
+    const nivel = [40, 91, 142, 188].filter(umbral => luma >= umbral).length;
+    tintasGrabado.set(color, tonosGrabado[nivel]);
+  }
+  return tintasGrabado.get(color);
+}
 
 // Polígonos trazados directamente por centro de píxel, sin antialiasing.
 function mancha(ctx, color, puntos) {
-  const vertices = puntos.split(' ').map(punto => punto.split(',').map(Number));
+  const escala = ctx.canvas.width / 48;
+  const vertices = puntos.split(' ').map(punto => punto.split(',').map(valor => Math.round(Number(valor) * escala)));
   ctx.fillStyle = color;
-  for (let y = 3; y < 69; y++) {
+  for (let y = 3; y < ctx.canvas.height - 3; y++) {
     const cruces = [];
     for (let i = 0; i < vertices.length; i++) {
       const [x1, y1] = vertices[i];
@@ -31,6 +50,7 @@ function mancha(ctx, color, puntos) {
 }
 
 const escenas = {
+
   1(p, r) {
     r('#4c4139', 3, 3, 42, 66);
     p(musgo, '3,57 12,52 20,56 31,53 45,57 45,69 3,69');
@@ -47,7 +67,8 @@ const escenas = {
   },
   3(p, r) {
     r('#383f39', 3, 3, 42, 66);
-    p(musgo, '3,31 7,10 12,22 16,8 20,34 31,29 35,9 39,19 43,12 45,46 3,51');
+    p('#495845', '3,31 7,10 12,22 16,8 20,34 31,29 35,9 39,19 43,12 45,46 3,51');
+    p(musgo, '3,39 8,27 11,33 14,29 17,41 32,42 34,34 38,28 39,35 43,28 45,33 45,56 3,59');
     p(oxido, '13,29 35,25 39,55 11,61 9,52');
     p(hueso, '18,24 30,23 33,28 33,36 28,40 39,55 36,62 12,61 14,55 20,41 15,35');
     p(lino, '22,28 27,34 24,48 33,57 21,59 18,55 23,43');
@@ -74,6 +95,8 @@ const escenas = {
     r(tinta, 19, 61, 15, 2);
   },
   9(p, r) {
+    p('#2b2930', '4,26 10,25 17,28 21,34 21,45 17,51 10,52 3,48 3,30');
+    p('#494038', '7,31 14,31 19,35 19,43 15,49 7,49 3,45 3,36');
     p(sombra, '3,57 13,39 18,48 26,32 39,49 45,51 45,69 3,69');
     p(lino, '3,60 12,56 19,58 29,53 37,58 45,55 45,62 3,65');
     p('#68717a', '26,16 32,16 36,24 34,30 39,49 42,59 24,60 20,57 26,43 24,29 23,23');
@@ -129,6 +152,8 @@ const escenas = {
     r(lino, 14, 53, 6, 1); r(lino, 29, 53, 5, 1);
   },
   17(p, r) {
+    p('#293441', '20,4 28,4 34,9 36,15 32,20 30,23 22,25 15,21 12,16 15,9');
+    p('#394757', '22,7 27,7 32,11 33,16 28,21 23,22 17,19 16,14 18,10');
     p(sombra, '3,48 12,41 21,43 29,37 45,44 45,69 3,69');
     p(agua, '3,56 12,52 21,56 30,57 25,61 32,63 22,69 3,69');
     p(ocre, '24,5 26,11 31,13 26,15 24,21 22,15 17,13 22,11');
@@ -147,20 +172,184 @@ const escenas = {
   },
 };
 
-export function ilustrarArcano(id, invertida) {
-  const raster = superficie(48, 72);
+// Luces y pliegues siguiendo la forma, añadidos después de las masas principales.
+const detalles = {
+  1(p, r) {
+    p('#ce7562', '18,29 20,29 19,36 17,39 16,37');
+    p('#744039', '27,29 29,28 31,34 33,37 31,37 28,34');
+    r(ocre, 17, 53, 1, 6); r(oxido, 27, 50, 1, 8);
+    r(ocre, 14, 42, 2, 1); r(hueso, 22, 43, 2, 1); r(agua, 32, 43, 2, 1);
+    r(piel, 24, 22, 3, 1);
+    r(luz, 12, 6, 1, 4);
+    p(cobre, '9,48 40,48 38,50 11,50');
+    p(hoja, '38,31 41,26 44,25 43,29 41,32 40,37 39,37 40,32');
+    p(hoja, '4,49 5,42 9,39 10,40 7,45 6,50');
+  },
+  3(p, r) {
+    r(hueso, 20, 13, 1, 1); r(hueso, 24, 11, 1, 1); r(hueso, 27, 13, 1, 1);
+    p('#9f785f', '24,37 25,39 23,47 22,48 23,42');
+    p('#f1deb5', '24,48 29,52 35,55 34,56 28,54 25,52');
+    p('#bd6e55', '15,31 17,32 16,40 14,44 13,42');
+    r(ocre, 27, 64, 1, 4); r(lino, 29, 59, 2, 1);
+    p(hoja, '5,59 5,55 9,56 12,61 12,65 10,64 8,60');
+    p(hoja, '39,64 39,60 41,56 45,54 44,59 41,65');
+    r(hueso, 35, 25, 1, 7);
+  },
+  4(p, r) {
+    p('#bd6e55', '15,32 17,30 17,37 15,40 14,38');
+    p('#7e3e3e', '27,34 29,35 28,45 31,54 30,57 26,54 25,47');
+    r(sombra, 21, 20, 1, 1); r(sombra, 26, 20, 1, 1);
+    r(lino, 22, 27, 4, 1); r(lino, 23, 29, 2, 1);
+    r(hueso, 10, 27, 1, 5); r(ocre, 9, 29, 3, 1);
+    r(ocre, 34, 47, 1, 2); r(ocre, 14, 47, 1, 2);
+    p(cobre, '3,35 11,14 16,23 12,20 8,33');
+    p(cobre, '35,11 44,28 45,39 40,31');
+    r(lino, 11, 59, 6, 1);
+    r(cobre, 34, 59, 5, 1);
+  },
+  9(p, r) {
+    p('#91928d', '26,18 29,17 32,19 31,20 28,19 25,22');
+    p('#8b8d84', '23,32 25,33 23,36 14,39 13,38 19,36');
+    p('#595d68', '30,39 30,46 27,55 25,54 28,48');
+    r(hueso, 10, 40, 1, 3); r(ocre, 34, 55, 1, 4);
+    r('#787675', 12, 60, 4, 1); r('#787675', 31, 61, 6, 1);
+    p(cobre, '7,42 7,39 8,38 13,38 14,40 14,42 13,42 13,40 8,40 8,42');
+    r(luz, 10, 40, 2, 4);
+    p(cobre, '4,61 11,57 16,58 12,59 7,62');
+  },
+  13(p, r) {
+    r('#6d7c75', 7, 42, 4, 1); r('#6d7c75', 38, 53, 5, 1);
+    p('#535660', '18,32 22,31 22,34 19,36 18,36');
+    r(lino, 21, 33, 3, 1); r(lino, 19, 36, 4, 1); r(lino, 20, 38, 4, 1);
+    r(tinta, 20, 25, 1, 1); r(hueso, 22, 29, 2, 1);
+    p('#9a8d75', '14,53 18,53 23,54 22,55 16,55');
+    r(ocre, 35, 44, 2, 1); r(lino, 36, 41, 1, 1);
+    p(hoja, '30,66 33,60 34,57 35,57 35,60 39,58 40,59 35,63 34,67');
+    r(hueso, 38, 56, 2, 2);
+    r(luz, 18, 13, 1, 3);
+  },
+  14(p, r) {
+    p('#c46e59', '8,18 12,24 15,25 16,27 12,27 9,24');
+    p('#c46e59', '37,25 40,20 39,27 36,30 33,31 33,29');
+    p('#f1deb5', '19,46 21,48 19,54 17,55 17,53');
+    r(tinta, 24, 18, 1, 1); r(tinta, 26, 18, 1, 1);
+    r(hueso, 29, 27, 2, 1); r(hueso, 16, 35, 3, 1);
+    r('#71909b', 9, 60, 5, 1); r('#71909b', 15, 63, 6, 1);
+    p(terracota, '10,28 13,31 16,32 17,34 14,34 11,32');
+    p(terracota, '33,33 36,32 39,29 38,32 35,34');
+    p(aguaClara, '28,30 28,31 23,34 20,35 21,34 25,32');
+    p(hoja, '36,61 36,55 38,52 39,52 38,57 41,54 42,55 38,60 38,62');
+  },
+  15(p, r) {
+    p('#6a6370', '8,20 14,22 19,26 17,27 13,24 9,24');
+    p('#6a6370', '32,24 38,20 40,22 40,24 37,23 34,26');
+    p('#cd7760', '21,30 28,30 29,32 26,33 22,32');
+    r(hueso, 23, 22, 3, 1); r(ocre, 17, 54, 1, 1); r(ocre, 31, 53, 1, 1);
+    r(tinta, 11, 47, 1, 1); r(tinta, 35, 47, 1, 1);
+    p(cobre, '17,9 20,11 22,15 21,16 19,13');
+    p(cobre, '28,15 31,10 33,9 31,14 29,16');
+    r(cobre, 17, 52, 2, 1);
+    r(cobre, 30, 52, 2, 1);
+  },
+  17(p, r) {
+    p('#d8a37d', '25,39 28,38 30,40 27,41 24,43 22,43');
+    p('#98664e', '30,47 33,49 32,52 28,52 27,51');
+    r(ocre, 33, 33, 1, 4); r(lino, 31, 31, 2, 1);
+    r(lino, 11, 48, 4, 1); r(lino, 39, 54, 3, 1);
+    r('#7b9ba3', 6, 61, 6, 1); r('#7b9ba3', 10, 65, 7, 1);
+    p(luz, '24,7 25,12 29,13 25,14 24,18 23,14 19,13 23,12');
+    p(aguaClara, '13,51 12,54 10,57 10,56 12,51');
+    p(aguaClara, '41,56 42,56 41,60 39,62 38,62');
+  },
+};
+
+export const LAMINAS_TAROT = Object.freeze(Object.keys(escenas).map(Number));
+const rasteres = new Map();
+
+function trazos(ctx) {
+  const escala = ctx.canvas.width / 48;
+  return (color, x, y, w, h) => {
+    ctx.fillStyle = tintaGrabada(color);
+    const [x1, y1, x2, y2] = [x, y, x + w, y + h].map(valor => Math.round(valor * escala));
+    ctx.fillRect(x1, y1, x2 - x1, y2 - y1);
+  };
+}
+
+function grabarMarco(r) {
+  for (const arriba of [true, false]) {
+    const horizontal = (color, x, y, w) => r(color, x, arriba ? y : 71 - y, w, 1);
+    horizontal(cobre, 9, 2, 30);
+    horizontal(hueso, 22, 1, 4);
+    for (const izquierda of [true, false]) {
+      const esquina = (color, x, y, w, h) => r(color, izquierda ? x : 48 - x - w, arriba ? y : 72 - y - h, w, h);
+      esquina(tinta, 2, 3, 7, 1);
+      esquina(tinta, 2, 4, 5, 1);
+      esquina(tinta, 2, 5, 3, 2);
+      esquina(cobre, 7, 3, 2, 1);
+      esquina(cobre, 5, 4, 2, 1);
+      esquina(cobre, 4, 5, 1, 2);
+      esquina(cobre, 3, 7, 1, 2);
+      esquina(hueso, 2, 6, 1, 1);
+    }
+  }
+  r(cobre, 2, 9, 1, 54);
+  r(cobre, 45, 9, 1, 54);
+}
+
+export function ilustrarArcano(id, invertida, ancho = 48) {
+  const alto = ancho * 3 / 2;
+  const clave = id + ':' + Number(invertida) + ':' + ancho;
+  if (rasteres.has(clave)) return rasteres.get(clave);
+  if (invertida) {
+    const salida = superficie(ancho, alto);
+    const ctx = salida.getContext('2d');
+    ctx.translate(ancho, alto);
+    ctx.scale(-1, -1);
+    ctx.imageSmoothingEnabled = false;
+    ctx.drawImage(ilustrarArcano(id, false, ancho), 0, 0);
+    rasteres.set(clave, salida);
+    return salida;
+  }
+  const raster = superficie(ancho, alto);
   const ctx = raster.getContext('2d');
-  pintarMarco(ctx, 48, 72, tinta, lino);
-  escenas[id]((color, puntos) => mancha(ctx, color, puntos), (color, x, y, w, h) => {
-    ctx.fillStyle = color;
-    ctx.fillRect(x, y, w, h);
-  });
-  if (!invertida) return raster;
-  const salida = superficie(48, 72);
-  const invertido = salida.getContext('2d');
-  invertido.translate(48, 72);
-  invertido.scale(-1, -1);
-  invertido.imageSmoothingEnabled = false;
-  invertido.drawImage(raster, 0, 0);
-  return salida;
+  pintarMarco(ctx, ancho, alto, tinta, tonosGrabado.at(-1));
+  const grupo = (color, puntos) => mancha(ctx, tintaGrabada(color), puntos);
+  const trazo = trazos(ctx);
+  escenas[id](grupo, trazo);
+  detalles[id]?.(grupo, trazo);
+  grabarMarco(trazo);
+  rasteres.set(clave, raster);
+  return raster;
+}
+
+let reverso;
+export function reversoArcano() {
+  if (reverso) return reverso;
+  reverso = superficie(48, 72);
+  const ctx = reverso.getContext('2d');
+  pintarMarco(ctx, 48, 72, tinta, tonosGrabado.at(-1));
+  const r = trazos(ctx);
+  for (const invertida of [false, true]) {
+    ctx.save();
+    if (invertida) {
+      ctx.translate(48, 72);
+      ctx.scale(-1, -1);
+    }
+    const p = (color, puntos) => mancha(ctx, tintaGrabada(color), puntos);
+    p(sombra, '24,9 37,20 41,29 41,36 39,36 39,30 35,22 24,12 13,22 9,30 9,36 7,36 7,29 11,20');
+    p(cobre, '24,13 33,21 32,22 24,15 17,22 16,21');
+    p(musgo, '22,34 18,31 14,32 11,29 11,25 16,25 20,28 23,32 23,22 25,22 25,29 30,25 36,24 35,29 31,32 26,32 24,36');
+    p(hoja, '13,26 17,27 21,31 17,29 14,29');
+    p(hoja, '26,29 31,26 34,25 33,27 29,29');
+    p(ocre, '24,16 28,18 28,21 24,25 20,21 20,18');
+    r(hueso, 23, 18, 2, 3);
+    ctx.restore();
+  }
+  mancha(ctx, tintaGrabada(cobre), '24,29 31,36 24,43 17,36');
+  mancha(ctx, tinta, '24,31 29,36 24,41 19,36');
+  r(ocre, 23, 33, 2, 6);
+  r(ocre, 21, 35, 6, 2);
+  r(luz, 23, 35, 2, 2);
+  grabarMarco(r);
+  return reverso;
 }

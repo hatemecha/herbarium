@@ -231,25 +231,25 @@
       "id": "control-07",
       "familia": "control",
       "contextoComparable": null,
-      "texto": "¿Qué te molesta más en un trabajo compartido?",
+      "texto": "¿Qué te complica más cuando trabajás en grupo?",
       "respuestas": [
         {
           "id": "a",
-          "texto": "Que no estén claras las tareas.",
+          "texto": "No saber qué me toca hacer.",
           "pesos": {
             "control": -2
           }
         },
         {
           "id": "b",
-          "texto": "Que no haya margen para cambiar el plan.",
+          "texto": "No poder cambiar el plan.",
           "pesos": {
             "control": 2
           }
         },
         {
           "id": "c",
-          "texto": "Que no se sepa cuándo termina.",
+          "texto": "No tener una fecha clara.",
           "pesos": {
             "control": -1,
             "incertidumbre": -1
@@ -528,25 +528,25 @@
       "id": "incertidumbre-07",
       "familia": "incertidumbre",
       "contextoComparable": null,
-      "texto": "Si pudieras saber cómo saldrá una decisión antes de tomarla, ¿qué elegirías?",
+      "texto": "Podés ver cómo termina una partida antes de jugarla. ¿Querés saber?",
       "respuestas": [
         {
           "id": "a",
-          "texto": "Conocer el resultado.",
+          "texto": "Sí, así puedo preparar una estrategia.",
           "pesos": {
             "incertidumbre": -2
           }
         },
         {
           "id": "b",
-          "texto": "Conocer los riesgos principales.",
+          "texto": "Prefiero una pista.",
           "pesos": {
             "incertidumbre": -1
           }
         },
         {
           "id": "c",
-          "texto": "Descubrirlo después de decidir.",
+          "texto": "Prefiero enterarme jugando.",
           "pesos": {
             "incertidumbre": 2
           }
@@ -586,11 +586,11 @@
       "id": "incertidumbre-09",
       "familia": "incertidumbre",
       "contextoComparable": null,
-      "texto": "Una situación admite varias explicaciones razonables. ¿Qué hacés?",
+      "texto": "Escuchás un ruido de noche y no sabés de dónde viene. ¿Qué hacés?",
       "respuestas": [
         {
           "id": "a",
-          "texto": "Busco la más sólida.",
+          "texto": "Busco de dónde salió.",
           "pesos": {
             "incertidumbre": -2,
             "decision": -1
@@ -598,14 +598,14 @@
         },
         {
           "id": "b",
-          "texto": "Mantengo dos o tres posibilidades.",
+          "texto": "Espero a ver si se repite.",
           "pesos": {
             "incertidumbre": 1
           }
         },
         {
           "id": "c",
-          "texto": "No necesito resolverla si no cambia nada.",
+          "texto": "Sigo con lo que estaba haciendo.",
           "pesos": {
             "incertidumbre": 2
           }
@@ -791,18 +791,18 @@
       "id": "riesgo-06",
       "familia": "riesgo",
       "contextoComparable": null,
-      "texto": "¿Qué te pesa más al mirar una oportunidad pasada?",
+      "texto": "Te perdiste una oferta que te interesaba. ¿Qué pensás primero?",
       "respuestas": [
         {
           "id": "a",
-          "texto": "Haber arriesgado sin necesidad.",
+          "texto": "Por algo habré dudado.",
           "pesos": {
             "riesgo": -2
           }
         },
         {
           "id": "b",
-          "texto": "No haber calculado mejor el riesgo.",
+          "texto": "La próxima reviso antes de que venza.",
           "pesos": {
             "riesgo": -1,
             "decision": -1
@@ -810,7 +810,7 @@
         },
         {
           "id": "c",
-          "texto": "No haberlo intentado.",
+          "texto": "La próxima me arriesgo.",
           "pesos": {
             "riesgo": 2
           }
@@ -909,25 +909,25 @@
       "id": "riesgo-10",
       "familia": "riesgo",
       "contextoComparable": null,
-      "texto": "Tenés una idea poco habitual para un trabajo sin consecuencias graves. ¿Cómo la usás?",
+      "texto": "Se te ocurre probar algo distinto en un trabajo corto. ¿Qué hacés?",
       "respuestas": [
         {
           "id": "a",
-          "texto": "La guardo para otra ocasión.",
+          "texto": "Uso el método que ya conozco.",
           "pesos": {
             "riesgo": -2
           }
         },
         {
           "id": "b",
-          "texto": "La pruebo en una parte pequeña.",
+          "texto": "Pruebo la idea en una parte.",
           "pesos": {
             "riesgo": 1
           }
         },
         {
           "id": "c",
-          "texto": "Construyo el trabajo alrededor de ella.",
+          "texto": "Hago todo el trabajo con el método nuevo.",
           "pesos": {
             "riesgo": 2
           }
@@ -938,18 +938,18 @@
       "id": "perdida-01",
       "familia": "perdida",
       "contextoComparable": "objetos-sin-uso",
-      "texto": "Encontrás algo que usabas mucho y ya no necesitás. ¿Qué hacés?",
+      "texto": "Encontrás una campera que ya no usás. ¿Qué hacés?",
       "respuestas": [
         {
           "id": "a",
-          "texto": "Lo guardo por lo que significó.",
+          "texto": "La guardo igual.",
           "pesos": {
             "perdida": -2
           }
         },
         {
           "id": "b",
-          "texto": "Busco otro uso.",
+          "texto": "La dejo para usar en casa.",
           "pesos": {
             "perdida": 0,
             "cambio": 1
@@ -957,7 +957,7 @@
         },
         {
           "id": "c",
-          "texto": "Lo regalo o lo dejo ir.",
+          "texto": "Se la doy a alguien que la use.",
           "pesos": {
             "perdida": 2
           }
@@ -997,25 +997,25 @@
       "id": "perdida-03",
       "familia": "perdida",
       "contextoComparable": null,
-      "texto": "Un borrador viejo no encaja con lo que querés escribir ahora. ¿Qué hacés?",
+      "texto": "Releés un cuento a medio escribir y querés cambiar el rumbo. ¿Qué conservás?",
       "respuestas": [
         {
           "id": "a",
-          "texto": "Intento rescatar la mayor parte.",
+          "texto": "La mayor parte del borrador.",
           "pesos": {
             "perdida": -2
           }
         },
         {
           "id": "b",
-          "texto": "Guardo algunas ideas útiles.",
+          "texto": "Un par de escenas.",
           "pesos": {
             "perdida": 0
           }
         },
         {
           "id": "c",
-          "texto": "Empiezo con una página nueva.",
+          "texto": "Arranco de cero.",
           "pesos": {
             "perdida": 2,
             "cambio": 1
@@ -1027,11 +1027,11 @@
       "id": "perdida-04",
       "familia": "perdida",
       "contextoComparable": null,
-      "texto": "Un hobby dejó de interesarte. ¿Cómo lo vivís?",
+      "texto": "Hace meses que un juego te aburre. ¿Qué hacés?",
       "respuestas": [
         {
           "id": "a",
-          "texto": "Intento recuperar el interés.",
+          "texto": "Pruebo otra forma de jugarlo.",
           "pesos": {
             "perdida": -2,
             "persistencia": -1
@@ -1039,14 +1039,14 @@
         },
         {
           "id": "b",
-          "texto": "Lo dejo en pausa.",
+          "texto": "Lo dejo para más adelante.",
           "pesos": {
             "perdida": 0
           }
         },
         {
           "id": "c",
-          "texto": "Le hago espacio a otra actividad.",
+          "texto": "Lo desinstalo y busco otro.",
           "pesos": {
             "perdida": 2
           }
@@ -1088,25 +1088,25 @@
       "id": "perdida-06",
       "familia": "perdida",
       "contextoComparable": null,
-      "texto": "Se rompe un objeto que tiene valor afectivo. ¿Qué intentás?",
+      "texto": "Se rompe tu taza favorita. ¿Qué hacés?",
       "respuestas": [
         {
           "id": "a",
-          "texto": "Repararlo aunque no quede igual.",
+          "texto": "La pego aunque ya no sirva para tomar.",
           "pesos": {
             "perdida": -2
           }
         },
         {
           "id": "b",
-          "texto": "Conservar una parte o recuerdo.",
+          "texto": "Guardo un pedazo.",
           "pesos": {
             "perdida": -1
           }
         },
         {
           "id": "c",
-          "texto": "Despedirme del objeto sin reemplazarlo necesariamente.",
+          "texto": "La tiro.",
           "pesos": {
             "perdida": 2
           }
@@ -1117,18 +1117,18 @@
       "id": "perdida-07",
       "familia": "perdida",
       "contextoComparable": null,
-      "texto": "Un grupo deja de hacer una actividad que compartían. ¿Qué hacés?",
+      "texto": "Ya nadie del grupo se prende al torneo de los viernes. ¿Qué hacés?",
       "respuestas": [
         {
           "id": "a",
-          "texto": "Propongo retomarla.",
+          "texto": "Propongo retomarlo.",
           "pesos": {
             "perdida": -2
           }
         },
         {
           "id": "b",
-          "texto": "Mantengo el contacto de otra forma.",
+          "texto": "Armo otro plan con el grupo.",
           "pesos": {
             "perdida": 1,
             "cooperacion": 1
@@ -1136,7 +1136,7 @@
         },
         {
           "id": "c",
-          "texto": "Acepto que esa etapa terminó.",
+          "texto": "Dejo pasar los viernes.",
           "pesos": {
             "perdida": 2
           }
@@ -1147,25 +1147,25 @@
       "id": "perdida-08",
       "familia": "perdida",
       "contextoComparable": null,
-      "texto": "Un trabajo te llevó mucho tiempo, pero una parte ya no aporta. ¿Qué hacés?",
+      "texto": "Armás un video y una escena que costó filmar corta el ritmo. ¿Qué hacés?",
       "respuestas": [
         {
           "id": "a",
-          "texto": "La mantengo si todavía puede servir.",
+          "texto": "Busco dónde incluirla.",
           "pesos": {
             "perdida": -2
           }
         },
         {
           "id": "b",
-          "texto": "La archivo aparte.",
+          "texto": "La guardo como toma aparte.",
           "pesos": {
             "perdida": 0
           }
         },
         {
           "id": "c",
-          "texto": "La elimino para mejorar el conjunto.",
+          "texto": "La corto del video.",
           "pesos": {
             "perdida": 2
           }
@@ -1176,25 +1176,25 @@
       "id": "perdida-09",
       "familia": "perdida",
       "contextoComparable": null,
-      "texto": "¿Qué preferís hacer con fotografías que ya no representan tu vida actual?",
+      "texto": "Se te llena el celular de fotos viejas. ¿Cómo hacés lugar?",
       "respuestas": [
         {
           "id": "a",
-          "texto": "Conservarlas como registro.",
+          "texto": "Paso todo a una copia de seguridad.",
           "pesos": {
             "perdida": -2
           }
         },
         {
           "id": "b",
-          "texto": "Seleccionar unas pocas.",
+          "texto": "Reviso y borro algunas.",
           "pesos": {
             "perdida": 0
           }
         },
         {
           "id": "c",
-          "texto": "Quedarme solo con las que todavía quiero mirar.",
+          "texto": "Me quedo solo con mis favoritas.",
           "pesos": {
             "perdida": 2
           }
@@ -1205,11 +1205,11 @@
       "id": "perdida-10",
       "familia": "perdida",
       "contextoComparable": null,
-      "texto": "Un plan que esperabas hace tiempo se cancela definitivamente. ¿Qué te ayuda más?",
+      "texto": "Se cancela un viaje que venías planeando. ¿Qué hacés?",
       "respuestas": [
         {
           "id": "a",
-          "texto": "Buscar otra manera de concretarlo.",
+          "texto": "Busco otra fecha.",
           "pesos": {
             "perdida": -2,
             "persistencia": -1
@@ -1217,14 +1217,14 @@
         },
         {
           "id": "b",
-          "texto": "Tomarme un tiempo antes de decidir.",
+          "texto": "Dejo el plan en pausa unos días.",
           "pesos": {
             "perdida": 0
           }
         },
         {
           "id": "c",
-          "texto": "Pensar en qué puedo hacer en su lugar.",
+          "texto": "Uso esos días para otra cosa.",
           "pesos": {
             "perdida": 2
           }
@@ -1764,25 +1764,25 @@
       "id": "persistencia-09",
       "familia": "persistencia",
       "contextoComparable": null,
-      "texto": "Un objetivo personal pierde importancia con el tiempo. ¿Qué hacés?",
+      "texto": "Empezaste un curso por tu cuenta y ya casi no lo abrís. ¿Qué hacés?",
       "respuestas": [
         {
           "id": "a",
-          "texto": "Lo termino por compromiso conmigo.",
+          "texto": "Lo termino igual.",
           "pesos": {
             "persistencia": -2
           }
         },
         {
           "id": "b",
-          "texto": "Lo ajusto a mis prioridades actuales.",
+          "texto": "Hago solo las partes que todavía me sirven.",
           "pesos": {
             "persistencia": 1
           }
         },
         {
           "id": "c",
-          "texto": "Lo cambio por otro que me interese más.",
+          "texto": "Lo cambio por algo que me interese más.",
           "pesos": {
             "persistencia": 2
           }
@@ -1822,25 +1822,25 @@
       "id": "autonomia-01",
       "familia": "autonomia",
       "contextoComparable": "consulta-reversible",
-      "texto": "Tenés que elegir entre dos alternativas razonables y ninguna tiene consecuencias graves. ¿Qué hacés?",
+      "texto": "Hay dos lugares para cenar y los dos te cierran. ¿Cómo elegís?",
       "respuestas": [
         {
           "id": "a",
-          "texto": "Decido según mi criterio.",
+          "texto": "Elijo el que más me tienta.",
           "pesos": {
             "autonomia": -2
           }
         },
         {
           "id": "b",
-          "texto": "Escucho una opinión y después decido.",
+          "texto": "Le pregunto a alguien que ya fue.",
           "pesos": {
             "autonomia": 1
           }
         },
         {
           "id": "c",
-          "texto": "Converso con varias personas antes de elegir.",
+          "texto": "Pido varias opiniones antes de elegir.",
           "pesos": {
             "autonomia": 2
           }
@@ -2085,25 +2085,25 @@
       "id": "autonomia-10",
       "familia": "autonomia",
       "contextoComparable": null,
-      "texto": "¿Qué tipo de reconocimiento te importa más en un proyecto propio?",
+      "texto": "Terminaste de arreglar una bicicleta. ¿Qué te deja más conforme?",
       "respuestas": [
         {
           "id": "a",
-          "texto": "Estar conforme con mi resultado.",
+          "texto": "Probarla y ver que quedó bien.",
           "pesos": {
             "autonomia": -2
           }
         },
         {
           "id": "b",
-          "texto": "Que alguien entienda lo que intenté hacer.",
+          "texto": "Mostrarle a alguien qué arreglé.",
           "pesos": {
             "autonomia": 1
           }
         },
         {
           "id": "c",
-          "texto": "Recibir perspectivas que no había considerado.",
+          "texto": "Escuchar qué nota otra persona al probarla.",
           "pesos": {
             "autonomia": 2
           }
@@ -3104,25 +3104,25 @@
       "id": "decision-05",
       "familia": "decision",
       "contextoComparable": null,
-      "texto": "Al elegir una obra para ver o escuchar, ¿qué pesa más?",
+      "texto": "¿Cómo elegís qué película ver?",
       "respuestas": [
         {
           "id": "a",
-          "texto": "Las referencias que tengo sobre ella.",
+          "texto": "Me guío por reseñas o recomendaciones.",
           "pesos": {
             "decision": -2
           }
         },
         {
           "id": "b",
-          "texto": "Una muestra breve.",
+          "texto": "Miro un adelanto.",
           "pesos": {
             "decision": 0
           }
         },
         {
           "id": "c",
-          "texto": "La curiosidad que me genera.",
+          "texto": "Pongo la que me da curiosidad.",
           "pesos": {
             "decision": 2
           }
@@ -3249,25 +3249,25 @@
       "id": "decision-10",
       "familia": "decision",
       "contextoComparable": null,
-      "texto": "Si alguien te pide elegir entre tres caminos sin demasiados datos, ¿qué hacés?",
+      "texto": "Llegás a un cruce sin señal y hay tres senderos. ¿Cómo elegís?",
       "respuestas": [
         {
           "id": "a",
-          "texto": "Identifico qué sé y qué falta.",
+          "texto": "Busco marcas en el camino.",
           "pesos": {
             "decision": -2
           }
         },
         {
           "id": "b",
-          "texto": "Elijo el más fácil de probar.",
+          "texto": "Pruebo el más fácil de desandar.",
           "pesos": {
             "decision": 0
           }
         },
         {
           "id": "c",
-          "texto": "Me guío por mi impresión de cada uno.",
+          "texto": "Tomo el que me da mejor impresión.",
           "pesos": {
             "decision": 2
           }
@@ -3278,25 +3278,25 @@
       "id": "ambicion-01",
       "familia": "ambicion",
       "contextoComparable": "objetivo-cumplido",
-      "texto": "Alcanzaste el objetivo de una actividad personal. ¿Qué preferís?",
+      "texto": "Terminaste la ruta de bici que te habías propuesto. ¿Qué hacés la próxima?",
       "respuestas": [
         {
           "id": "a",
-          "texto": "Disfrutar el resultado.",
+          "texto": "Repito el recorrido por gusto.",
           "pesos": {
             "ambicion": -2
           }
         },
         {
           "id": "b",
-          "texto": "Buscar una mejora pequeña.",
+          "texto": "Le agrego un tramo corto.",
           "pesos": {
             "ambicion": 1
           }
         },
         {
           "id": "c",
-          "texto": "Plantearme un desafío mayor.",
+          "texto": "Busco una ruta más exigente.",
           "pesos": {
             "ambicion": 2
           }
@@ -3307,25 +3307,25 @@
       "id": "ambicion-02",
       "familia": "ambicion",
       "contextoComparable": "objetivo-cumplido",
-      "texto": "Conseguiste hacer algo tan bien como esperabas. ¿Qué te nace hacer después?",
+      "texto": "El pan casero te salió como querías. ¿Qué probás la próxima vez?",
       "respuestas": [
         {
           "id": "a",
-          "texto": "Dar por terminado ese esfuerzo.",
+          "texto": "Repito la receta.",
           "pesos": {
             "ambicion": -2
           }
         },
         {
           "id": "b",
-          "texto": "Refinar algunos detalles.",
+          "texto": "Ajusto algún ingrediente.",
           "pesos": {
             "ambicion": 1
           }
         },
         {
           "id": "c",
-          "texto": "Ver hasta dónde puedo llegar.",
+          "texto": "Pruebo una receta más difícil.",
           "pesos": {
             "ambicion": 2
           }
@@ -3336,25 +3336,25 @@
       "id": "ambicion-03",
       "familia": "ambicion",
       "contextoComparable": null,
-      "texto": "¿Qué preferís en un proyecto de larga duración?",
+      "texto": "Tenés un año para aprender guitarra. ¿Qué te proponés?",
       "respuestas": [
         {
           "id": "a",
-          "texto": "Un objetivo modesto que pueda mantener.",
+          "texto": "Tocar algunas canciones que me gustan.",
           "pesos": {
             "ambicion": -2
           }
         },
         {
           "id": "b",
-          "texto": "Metas pequeñas que crezcan con el tiempo.",
+          "texto": "Sumar canciones un poco más difíciles cada mes.",
           "pesos": {
             "ambicion": 1
           }
         },
         {
           "id": "c",
-          "texto": "Un objetivo difícil que me impulse a mejorar.",
+          "texto": "Preparar un repertorio para tocar en vivo.",
           "pesos": {
             "ambicion": 2
           }
@@ -3510,25 +3510,25 @@
       "id": "ambicion-09",
       "familia": "ambicion",
       "contextoComparable": null,
-      "texto": "Una actividad que disfrutás podría convertirse en un proyecto más grande. ¿Qué preferís?",
+      "texto": "La gente del barrio empieza a pedirte la salsa que hacés en casa. ¿Qué hacés?",
       "respuestas": [
         {
           "id": "a",
-          "texto": "Mantenerla como algo personal.",
+          "texto": "Sigo cocinando cuando tengo ganas.",
           "pesos": {
             "ambicion": -2
           }
         },
         {
           "id": "b",
-          "texto": "Hacer crecer una parte sin perder lo que disfruto.",
+          "texto": "Hago tandas chicas de vez en cuando.",
           "pesos": {
             "ambicion": 0
           }
         },
         {
           "id": "c",
-          "texto": "Explorar hasta dónde podría llevarla.",
+          "texto": "Veo si puedo venderla seguido.",
           "pesos": {
             "ambicion": 2
           }
@@ -3539,25 +3539,25 @@
       "id": "ambicion-10",
       "familia": "ambicion",
       "contextoComparable": null,
-      "texto": "¿Qué valorás más al mirar lo que hiciste durante un año?",
+      "texto": "Revisás las rutas que hiciste en bici durante el año. ¿Qué te alegra más?",
       "respuestas": [
         {
           "id": "a",
-          "texto": "Haber tenido una vida que me resultó suficiente.",
+          "texto": "Haber salido seguido a pedalear.",
           "pesos": {
             "ambicion": -2
           }
         },
         {
           "id": "b",
-          "texto": "Haber mejorado en cosas que me importan.",
+          "texto": "Que algunos tramos me cuesten menos.",
           "pesos": {
             "ambicion": 1
           }
         },
         {
           "id": "c",
-          "texto": "Haber alcanzado objetivos que antes parecían difíciles.",
+          "texto": "Haber hecho rutas que antes me parecían imposibles.",
           "pesos": {
             "ambicion": 2
           }

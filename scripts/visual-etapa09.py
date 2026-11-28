@@ -108,10 +108,10 @@ with sync_playwright() as pw:
         page.screenshot(path=out / f'{nombre}{sufijo}.png', animations='disabled')
       continuar = ritual.get_by_role('button', name='Volver al jardín')
       if tactil:
-        page.wait_for_timeout(250)
+        page.wait_for_timeout(310)
         continuar.tap()
       else: continuar.press('Enter')
-      assert ritual.is_hidden()
+      ritual.wait_for(state='hidden')
       assert page.evaluate("escenaTarot.director.vista().fase") == 'preparacion'
       if turno == 0:
         page.get_by_role('button',name='Mazo',exact=True).click()

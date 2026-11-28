@@ -29,7 +29,7 @@ Implementado:
 6. La cerbatana dispara sola al enemigo más cercano dentro de su alcance circular. El espino atrae insectos y devuelve 2 de daño a quien lo muerde.
 7. Si la central muere, la partida se detiene: no sube energía, no se compra y no se combate. Las animaciones pendientes terminan y, al apagarse la central, aparece el aviso «el jardín cayó».
 
-Cuando termina el combate y no quedan enemigos vivos, aparece la recompensa. Durante su presentación se detienen el combate, la energía y las compras. Los resultados son energía, acceso al tarot o sin bonificación. La preparación de 17 s empieza después de resolver el premio, incluida la confirmación del arcano si hubo ritual.
+Cuando termina el combate y no quedan enemigos vivos, aparece la recompensa. Durante su presentación se detienen el combate, la energía y las compras. Se puede adelantar la revelación con «Ver resultado». La energía y el cierre sin bonificación dan paso automáticamente a la preparación de 17 s al terminar la presentación. Si sale tarot, la preparación empieza al volver al jardín desde el arcano.
 
 ## Condiciones
 

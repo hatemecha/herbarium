@@ -40,11 +40,11 @@
 - Tirar algunas ideas y elegir entre todos.
 - Dejar que surja algo espontáneamente.
 
-**control-07 · ¿Qué te molesta más en un trabajo compartido?**
+**control-07 · ¿Qué te complica más cuando trabajás en grupo?**
 
-- Que no estén claras las tareas.
-- Que no haya margen para cambiar el plan.
-- Que no se sepa cuándo termina.
+- No saber qué me toca hacer.
+- No poder cambiar el plan.
+- No tener una fecha clara.
 
 **control-08 · Si una herramienta tiene muchas opciones, ¿cómo empezás?**
 
@@ -102,11 +102,11 @@
 - No saber cuánto tiempo llevará.
 - No tener espacio para experimentar.
 
-**incertidumbre-07 · Si pudieras saber cómo saldrá una decisión antes de tomarla, ¿qué elegirías?**
+**incertidumbre-07 · Podés ver cómo termina una partida antes de jugarla. ¿Querés saber?**
 
-- Conocer el resultado.
-- Conocer los riesgos principales.
-- Descubrirlo después de decidir.
+- Sí, así puedo preparar una estrategia.
+- Prefiero una pista.
+- Prefiero enterarme jugando.
 
 **incertidumbre-08 · Un amigo te invita a una actividad que no conocés. ¿Qué necesitás saber?**
 
@@ -114,11 +114,11 @@
 - Lo básico para poder ir preparado.
 - Me alcanza con saber cuándo y dónde.
 
-**incertidumbre-09 · Una situación admite varias explicaciones razonables. ¿Qué hacés?**
+**incertidumbre-09 · Escuchás un ruido de noche y no sabés de dónde viene. ¿Qué hacés?**
 
-- Busco la más sólida.
-- Mantengo dos o tres posibilidades.
-- No necesito resolverla si no cambia nada.
+- Busco de dónde salió.
+- Espero a ver si se repite.
+- Sigo con lo que estaba haciendo.
 
 **incertidumbre-10 · ¿Qué preferís en un juego que recién empezás?**
 
@@ -158,11 +158,11 @@
 - El nuevo si tengo margen de tiempo.
 - El nuevo por curiosidad.
 
-**riesgo-06 · ¿Qué te pesa más al mirar una oportunidad pasada?**
+**riesgo-06 · Te perdiste una oferta que te interesaba. ¿Qué pensás primero?**
 
-- Haber arriesgado sin necesidad.
-- No haber calculado mejor el riesgo.
-- No haberlo intentado.
+- Por algo habré dudado.
+- La próxima reviso antes de que venza.
+- La próxima me arriesgo.
 
 **riesgo-07 · Hay dos métodos para hacer algo: uno lento y seguro, otro rápido e incierto. ¿Cuál probás?**
 
@@ -182,19 +182,19 @@
 - Un desafío que pueda resolver de a poco.
 - Algo difícil que me obligue a experimentar.
 
-**riesgo-10 · Tenés una idea poco habitual para un trabajo sin consecuencias graves. ¿Cómo la usás?**
+**riesgo-10 · Se te ocurre probar algo distinto en un trabajo corto. ¿Qué hacés?**
 
-- La guardo para otra ocasión.
-- La pruebo en una parte pequeña.
-- Construyo el trabajo alrededor de ella.
+- Uso el método que ya conozco.
+- Pruebo la idea en una parte.
+- Hago todo el trabajo con el método nuevo.
 
 ## Perdida — Conservar / Soltar
 
-**perdida-01 · Encontrás algo que usabas mucho y ya no necesitás. ¿Qué hacés?**
+**perdida-01 · Encontrás una campera que ya no usás. ¿Qué hacés?**
 
-- Lo guardo por lo que significó.
-- Busco otro uso.
-- Lo regalo o lo dejo ir.
+- La guardo igual.
+- La dejo para usar en casa.
+- Se la doy a alguien que la use.
 
 **perdida-02 · Al ordenar tus cosas, encontrás un objeto que hace años no usás. ¿Qué decidís?**
 
@@ -202,17 +202,17 @@
 - Guardar una foto y decidir luego.
 - Darle a otra persona que lo aproveche.
 
-**perdida-03 · Un borrador viejo no encaja con lo que querés escribir ahora. ¿Qué hacés?**
+**perdida-03 · Releés un cuento a medio escribir y querés cambiar el rumbo. ¿Qué conservás?**
 
-- Intento rescatar la mayor parte.
-- Guardo algunas ideas útiles.
-- Empiezo con una página nueva.
+- La mayor parte del borrador.
+- Un par de escenas.
+- Arranco de cero.
 
-**perdida-04 · Un hobby dejó de interesarte. ¿Cómo lo vivís?**
+**perdida-04 · Hace meses que un juego te aburre. ¿Qué hacés?**
 
-- Intento recuperar el interés.
-- Lo dejo en pausa.
-- Le hago espacio a otra actividad.
+- Pruebo otra forma de jugarlo.
+- Lo dejo para más adelante.
+- Lo desinstalo y busco otro.
 
 **perdida-05 · Perdés una partida por un error temprano. ¿Qué preferís?**
 
@@ -220,35 +220,35 @@
 - Terminarla aunque el resultado sea malo.
 - Empezar otra cuando ya aprendí del error.
 
-**perdida-06 · Se rompe un objeto que tiene valor afectivo. ¿Qué intentás?**
+**perdida-06 · Se rompe tu taza favorita. ¿Qué hacés?**
 
-- Repararlo aunque no quede igual.
-- Conservar una parte o recuerdo.
-- Despedirme del objeto sin reemplazarlo necesariamente.
+- La pego aunque ya no sirva para tomar.
+- Guardo un pedazo.
+- La tiro.
 
-**perdida-07 · Un grupo deja de hacer una actividad que compartían. ¿Qué hacés?**
+**perdida-07 · Ya nadie del grupo se prende al torneo de los viernes. ¿Qué hacés?**
 
-- Propongo retomarla.
-- Mantengo el contacto de otra forma.
-- Acepto que esa etapa terminó.
+- Propongo retomarlo.
+- Armo otro plan con el grupo.
+- Dejo pasar los viernes.
 
-**perdida-08 · Un trabajo te llevó mucho tiempo, pero una parte ya no aporta. ¿Qué hacés?**
+**perdida-08 · Armás un video y una escena que costó filmar corta el ritmo. ¿Qué hacés?**
 
-- La mantengo si todavía puede servir.
-- La archivo aparte.
-- La elimino para mejorar el conjunto.
+- Busco dónde incluirla.
+- La guardo como toma aparte.
+- La corto del video.
 
-**perdida-09 · ¿Qué preferís hacer con fotografías que ya no representan tu vida actual?**
+**perdida-09 · Se te llena el celular de fotos viejas. ¿Cómo hacés lugar?**
 
-- Conservarlas como registro.
-- Seleccionar unas pocas.
-- Quedarme solo con las que todavía quiero mirar.
+- Paso todo a una copia de seguridad.
+- Reviso y borro algunas.
+- Me quedo solo con mis favoritas.
 
-**perdida-10 · Un plan que esperabas hace tiempo se cancela definitivamente. ¿Qué te ayuda más?**
+**perdida-10 · Se cancela un viaje que venías planeando. ¿Qué hacés?**
 
-- Buscar otra manera de concretarlo.
-- Tomarme un tiempo antes de decidir.
-- Pensar en qué puedo hacer en su lugar.
+- Busco otra fecha.
+- Dejo el plan en pausa unos días.
+- Uso esos días para otra cosa.
 
 ## Cambio — Continuidad / Transformación
 
@@ -362,11 +362,11 @@
 - Consulto otra técnica.
 - Busco otra solución al problema.
 
-**persistencia-09 · Un objetivo personal pierde importancia con el tiempo. ¿Qué hacés?**
+**persistencia-09 · Empezaste un curso por tu cuenta y ya casi no lo abrís. ¿Qué hacés?**
 
-- Lo termino por compromiso conmigo.
-- Lo ajusto a mis prioridades actuales.
-- Lo cambio por otro que me interese más.
+- Lo termino igual.
+- Hago solo las partes que todavía me sirven.
+- Lo cambio por algo que me interese más.
 
 **persistencia-10 · Al hacer una tarea difícil, ¿qué preferís cuando te trabás?**
 
@@ -376,11 +376,11 @@
 
 ## Autonomia — Criterio propio / Consulta
 
-**autonomia-01 · Tenés que elegir entre dos alternativas razonables y ninguna tiene consecuencias graves. ¿Qué hacés?**
+**autonomia-01 · Hay dos lugares para cenar y los dos te cierran. ¿Cómo elegís?**
 
-- Decido según mi criterio.
-- Escucho una opinión y después decido.
-- Converso con varias personas antes de elegir.
+- Elijo el que más me tienta.
+- Le pregunto a alguien que ya fue.
+- Pido varias opiniones antes de elegir.
 
 **autonomia-02 · Vas a hacer un cambio pequeño en algo que es exclusivamente tuyo. ¿Cómo decidís?**
 
@@ -430,11 +430,11 @@
 - Que explique el motivo.
 - Que podamos probarla juntos.
 
-**autonomia-10 · ¿Qué tipo de reconocimiento te importa más en un proyecto propio?**
+**autonomia-10 · Terminaste de arreglar una bicicleta. ¿Qué te deja más conforme?**
 
-- Estar conforme con mi resultado.
-- Que alguien entienda lo que intenté hacer.
-- Recibir perspectivas que no había considerado.
+- Probarla y ver que quedó bien.
+- Mostrarle a alguien qué arreglé.
+- Escuchar qué nota otra persona al probarla.
 
 ## Cooperacion — Trabajo independiente / Interdependencia
 
@@ -648,11 +648,11 @@
 - Que pueda comprobarla en la práctica.
 - Que encaje con algo que ya percibía.
 
-**decision-05 · Al elegir una obra para ver o escuchar, ¿qué pesa más?**
+**decision-05 · ¿Cómo elegís qué película ver?**
 
-- Las referencias que tengo sobre ella.
-- Una muestra breve.
-- La curiosidad que me genera.
+- Me guío por reseñas o recomendaciones.
+- Miro un adelanto.
+- Pongo la que me da curiosidad.
 
 **decision-06 · Un resultado te sorprende. ¿Qué buscás primero?**
 
@@ -678,31 +678,31 @@
 - Comparar versiones.
 - La sensación de que algo no encaja.
 
-**decision-10 · Si alguien te pide elegir entre tres caminos sin demasiados datos, ¿qué hacés?**
+**decision-10 · Llegás a un cruce sin señal y hay tres senderos. ¿Cómo elegís?**
 
-- Identifico qué sé y qué falta.
-- Elijo el más fácil de probar.
-- Me guío por mi impresión de cada uno.
+- Busco marcas en el camino.
+- Pruebo el más fácil de desandar.
+- Tomo el que me da mejor impresión.
 
 ## Ambicion — Suficiencia / Superación
 
-**ambicion-01 · Alcanzaste el objetivo de una actividad personal. ¿Qué preferís?**
+**ambicion-01 · Terminaste la ruta de bici que te habías propuesto. ¿Qué hacés la próxima?**
 
-- Disfrutar el resultado.
-- Buscar una mejora pequeña.
-- Plantearme un desafío mayor.
+- Repito el recorrido por gusto.
+- Le agrego un tramo corto.
+- Busco una ruta más exigente.
 
-**ambicion-02 · Conseguiste hacer algo tan bien como esperabas. ¿Qué te nace hacer después?**
+**ambicion-02 · El pan casero te salió como querías. ¿Qué probás la próxima vez?**
 
-- Dar por terminado ese esfuerzo.
-- Refinar algunos detalles.
-- Ver hasta dónde puedo llegar.
+- Repito la receta.
+- Ajusto algún ingrediente.
+- Pruebo una receta más difícil.
 
-**ambicion-03 · ¿Qué preferís en un proyecto de larga duración?**
+**ambicion-03 · Tenés un año para aprender guitarra. ¿Qué te proponés?**
 
-- Un objetivo modesto que pueda mantener.
-- Metas pequeñas que crezcan con el tiempo.
-- Un objetivo difícil que me impulse a mejorar.
+- Tocar algunas canciones que me gustan.
+- Sumar canciones un poco más difíciles cada mes.
+- Preparar un repertorio para tocar en vivo.
 
 **ambicion-04 · Tenés tiempo para hacer una cosa muy bien o varias aceptablemente. ¿Qué elegís?**
 
@@ -734,15 +734,15 @@
 - Hasta sentirme cómodo en distintas situaciones.
 - Hasta dominarla lo más posible.
 
-**ambicion-09 · Una actividad que disfrutás podría convertirse en un proyecto más grande. ¿Qué preferís?**
+**ambicion-09 · La gente del barrio empieza a pedirte la salsa que hacés en casa. ¿Qué hacés?**
 
-- Mantenerla como algo personal.
-- Hacer crecer una parte sin perder lo que disfruto.
-- Explorar hasta dónde podría llevarla.
+- Sigo cocinando cuando tengo ganas.
+- Hago tandas chicas de vez en cuando.
+- Veo si puedo venderla seguido.
 
-**ambicion-10 · ¿Qué valorás más al mirar lo que hiciste durante un año?**
+**ambicion-10 · Revisás las rutas que hiciste en bici durante el año. ¿Qué te alegra más?**
 
-- Haber tenido una vida que me resultó suficiente.
-- Haber mejorado en cosas que me importan.
-- Haber alcanzado objetivos que antes parecían difíciles.
+- Haber salido seguido a pedalear.
+- Que algunos tramos me cuesten menos.
+- Haber hecho rutas que antes me parecían imposibles.
 

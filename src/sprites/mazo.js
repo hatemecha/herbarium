@@ -1,0 +1,18 @@
+export const MAZO = [
+  '................',
+  '.....ommmmmmmo..',
+  '.....offfffffo..',
+  '.....offfffffo..',
+  '...ommmmmmmmmo..',
+  '..omffffffffmo..',
+  '..mfffffffffmo..',
+  '..mfffff++ffmo..',
+  '..mff+f++fffmo..',
+  '..mff++mffffmo..',
+  '..mffffmffffmo..',
+  '..mffffmffffmo..',
+  '..mfffffffffm...',
+  '..mfffffffffm...',
+  '..ommmmmmmmo....',
+  '................',
+];
