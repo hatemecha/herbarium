@@ -103,7 +103,7 @@ export function crearCombate({
     objetivo.vida -= aplicado;
     objetivo.destello = visual.destello;
     evento({ tipo: 'mordida', ...posicionDe(objetivo), central: objetivo === jardin.central,
-      planta: objetivo.id, dano: aplicado, lado: enemigo.ladoEntrada });
+      planta: objetivo.id, enemigo: tipo.id, dano: aplicado, lado: enemigo.ladoEntrada });
     const reflejo = objetivo.tipo.reflejo ?? 0;
     if (reflejo > 0) {
       enemigo.vida -= reflejo;
@@ -166,7 +166,9 @@ export function crearCombate({
         enemigo.objetivo = bloqueo;
         enemigo.tiempoEnObjetivo = 0;
         enemigo.mordidas = 0;
-        if (enemigo.tipo.locomocion === 'vuelo') evento({ tipo: 'aterrizaje', x: enemigo.x, y: enemigo.y });
+        if (enemigo.tipo.locomocion === 'vuelo') {
+          evento({ tipo: 'aterrizaje', enemigo: enemigo.tipo.id, x: enemigo.x, y: enemigo.y });
+        }
         if (enemigo.tipo.preparacionAtaque) enemigo.cooldown = enemigo.tipo.preparacionAtaque;
         const hacia = centroDe(bloqueo).x - enemigo.x;
         if (Math.abs(hacia) > 0.2) enemigo.mirada = Math.sign(hacia);

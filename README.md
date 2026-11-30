@@ -45,6 +45,8 @@ npm test
 
 Corre las pruebas de colocación, combate, escenarios e insecto. No abren el navegador.
 
+Los ajustes de sonido están en Pausa. El [laboratorio sonoro](lab-audio.html) se abre desde el mismo servidor.
+
 ## Documentación
 
 - [AGENTS.md](AGENTS.md) — reglas para quien modifique el proyecto

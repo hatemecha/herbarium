@@ -22,6 +22,10 @@ src/tarot.js            selección reproducible, preguntas, afinidad, tensión y
 src/efectosTarot.js     parámetros de arcanos y composición para el jardín
 src/interfazTarot.js    ritual, mazo y fichas de descubrimientos
 src/interfazOleadas.js  presentación raster del resultado
+src/audio/diseno.js     síntesis original y partitura editable
+src/audio/escena.js     traducción semántica, presión y posición de fuentes
+src/audio/motor.js      mezcla, secuenciador y ciclo de vida de Web Audio
+src/audio/controles.js  controles rasterizados de sonido en Pausa
 src/economia.js         coste según plantas vivas
 src/aleatorio.js        generador con semilla
 src/simular.js          partida sin interfaz

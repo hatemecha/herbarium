@@ -6,6 +6,7 @@ Leer este archivo antes de tocar el proyecto. El detalle vive en `docs/` y se co
 
 - [docs/GAME_DESIGN.md](docs/GAME_DESIGN.md) — intención, lo implementado y lo futuro
 - [docs/ART_DIRECTION.md](docs/ART_DIRECTION.md) — estética vigente y cómo extenderla
+- [docs/AUDIO.md](docs/AUDIO.md) — identidad sonora, arquitectura y verificación
 - [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) — módulos, ciclo de juego y cómo añadir contenido
 - [docs/BALANCE.md](docs/BALANCE.md) — lectura de los valores de `src/config.js`
 - [docs/ROADMAP.md](docs/ROADMAP.md) — etapas y problemas conocidos
@@ -41,6 +42,15 @@ La estética actual es parte del juego. Nadie está autorizado a rediseñarla en
 Conservar pixel art auténtico, grilla interna, oscuridad como composición, luz ambiental corta, glow medido, espacio negativo, paleta semántica, Terminus, animación orgánica, interfaz mínima integrada y píxeles nítidos. La referencia de identidad es el propio juego y, por detrás, `nicotinalex-web`.
 
 Antes de un sprite nuevo, estudiar `src/sprites/`. Nada de emojis, iconos de librería, vectores genéricos ni fotos como sustituto del pixel art. El glow no tapa un sprite flojo. Sin suavizado, rotación interpolada ni colores sueltos donde corresponda un rol de `src/paleta.js`. El pixel art original sigue nítido aunque un resplandor se dibuje en otra capa. No subir tamaño, brillo o densidad sin una razón artística o funcional.
+
+## Contrato sonoro
+
+Antes de crear o cambiar audio, música, eventos audibles o ajustes de sonido, leer `.agents/skills/herbarium-audio-design/SKILL.md` y [docs/AUDIO.md](docs/AUDIO.md).
+
+- Derivar sonidos en el montaje y la presentación a partir de eventos reales. Mantener la simulación, el balance y sus generadores aleatorios independientes de Web Audio, el sonido y la cámara.
+- Reutilizar el contexto y la mezcla del montaje. Dar prioridad a la central, el ritual y las acciones deliberadas. Limitar repeticiones y voces de combate, y preservar silencio.
+- La mezcla nunca debe revelar amenazas desconocidas. Mantener la lectura en mono y todas las señales de juego disponibles con el audio apagado.
+- Para entregar un cambio, escuchar casos aislados y una mezcla densa cuando sea posible, probar el ciclo de vida y medir la señal. Si falta escucha o una plataforma, registrar esa limitación. Las métricas no acreditan aceptación artística.
 
 ## Escritorio y táctil
 

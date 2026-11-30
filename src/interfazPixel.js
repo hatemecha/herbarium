@@ -119,11 +119,13 @@ export function alinearSalida(lienzo, dpr, limites) {
   // físicos evita el recorte/remuestreo de la caja CSS fraccionaria en Chromium.
   const x = alinearPixel(left, dpr);
   const y = alinearPixel(top, dpr);
-  // Las respuestas viajan con su botón al animar o desplazar la pregunta.
-  const local = lienzo.closest('.tarot-dialogo [data-fase="pregunta"]');
+  // El raster local acompaña a su control al cambiar el tamaño o desplazar el diálogo.
+  const panel = lienzo.closest('[data-raster-local]');
+  const local = panel || lienzo.closest('.tarot-dialogo [data-fase="pregunta"]');
   lienzo.style.transform = local
     ? `translate3d(${x - left}px, ${y - top}px, 0) scale(${1 / dpr})`
     : `matrix(${1 / dpr}, 0, 0, ${1 / dpr}, ${x}, ${y})`;
+  if (panel) return;
   if (limites) {
     aplicarRecorte(lienzo, x, y, dpr, limites.left, limites.top,
       limites.left + limites.width, limites.top + limites.height);

@@ -4,6 +4,8 @@ import { crearCamara } from './camara.js';
 import { COMPRABLES, ENEMIGOS, PLANTAS } from './catalogo.js';
 import { crearAnimacion } from './animacion.js';
 import { crearCatalogoUI } from './catalogoUI.js';
+import { crearAudio } from './audio/motor.js';
+import { posicionSonora, presionSonora, sonidoDeCombate } from './audio/escena.js';
 import { crearColocacion } from './colocacion.js';
 import { crearTarotUI } from './interfazTarot.js';
 import { ARCANOS, crearEfectosTarot } from './efectosTarot.js';
@@ -99,7 +101,7 @@ function construirFrames(roles) {
   return frames;
 }
 
-function crearPartida(dom, roles, frames, reducido, alDerrota, descubrimientos, camara, alMoverVista, habilitado,
+function crearPartida(dom, roles, frames, reducido, alDerrota, descubrimientos, camara, alMoverVista, habilitado, audio,
   { recompensas, alTarot } = {}) {
   const tablero = crearMundo();
   const semilla = semillaNueva();
@@ -135,6 +137,10 @@ function crearPartida(dom, roles, frames, reducido, alDerrota, descubrimientos, 
   const pulsos = new Map();
   let ultimoPreview = -Infinity;
   let casillaPreview;
+  let ultimaMordida = -Infinity;
+  let energiaSonora = -Infinity;
+  let proximaPresion = 0;
+  let presion = 0;
 
   function motasDeCasilla(celda, cantidad, color) {
     if (reducido.matches || combate.derrota()) return;
@@ -146,6 +152,7 @@ function crearPartida(dom, roles, frames, reducido, alDerrota, descubrimientos, 
     gesto = { tipo, celda, hasta: estado.tiempo + FEEDBACK.gesto };
     if (tipo === 'seleccion' || tipo === 'preview') motasDeCasilla(celda, 3, roles.marca);
     if (tipo === 'invalida') {
+      audio.sonar('invalida');
       const { x, y } = celda;
       const motivo = !tablero.contiene(x, y) ? 'oculta'
         : tablero.ocupante(x, y) ? 'ocupada' : 'aislada';
@@ -198,6 +205,7 @@ function crearPartida(dom, roles, frames, reducido, alDerrota, descubrimientos, 
       render.registrarPlanta(planta);
       actualizarEnergia();
       if (planta.id !== 'central') {
+        if (planta.costePagado) audio.sonar('plantar');
         registro.gastada(planta.costePagado, planta.id);
         inspeccion = null;
         marcar('plantada', planta.celda);
@@ -253,6 +261,7 @@ function crearPartida(dom, roles, frames, reducido, alDerrota, descubrimientos, 
         colocacion.cancelar();
         seleccion.limpiar();
         usandoPala = true;
+        audio.sonar('seleccionar');
         texto(dom.anuncio, 'Elegí una planta para retirar.');
       }
     },
@@ -263,7 +272,10 @@ function crearPartida(dom, roles, frames, reducido, alDerrota, descubrimientos, 
     jardin,
     zona: catalogo.elemento,
     celdaDe,
-    alActivar: () => seleccion.limpiar(),
+    alActivar() {
+      seleccion.limpiar();
+      audio.sonar('seleccionar');
+    },
     alIntentar: marcar,
   });
   let derrotaAvisada = false;
@@ -287,6 +299,7 @@ function crearPartida(dom, roles, frames, reducido, alDerrota, descubrimientos, 
   function usarPala(e, celda) {
     const energia = consultarRetiro(celda);
     if (energia === null) {
+      audio.sonar('invalida');
       retiroPendiente = null;
       return;
     }
@@ -298,6 +311,7 @@ function crearPartida(dom, roles, frames, reducido, alDerrota, descubrimientos, 
     }
     const retirada = jardin.retirar(celda);
     if (!retirada) return;
+    audio.sonar(retirada.energia ? 'recuperar' : 'pala');
     retiradas++;
     recuperada += retirada.energia;
     seleccion.limpiar();
@@ -328,6 +342,7 @@ function crearPartida(dom, roles, frames, reducido, alDerrota, descubrimientos, 
         seleccion.limpiar();
       }
       inspeccion = id;
+      audio.sonar('invalida');
       texto(dom.anuncio, faltan === 1 ? 'Falta 1 de energía.' : `Faltan ${faltan} de energía.`);
       return false;
     }
@@ -377,8 +392,14 @@ function crearPartida(dom, roles, frames, reducido, alDerrota, descubrimientos, 
 
   const recompensaUI = crearRecompensaUI({
     escenario: dom.escenario, roles, reducido,
+    alMostrar: () => audio.sonar('recompensa'),
+    alResultado(tipo) {
+      const sonido = { energia: 'premioEnergia', tarot: 'premioTarot', vacia: 'premioVacio' };
+      audio.sonar(sonido[tipo]);
+    },
     alRevelar(t) {
       if (!habilitado()) return;
+      audio.sonar('confirmar');
       director.revelarDesde(t);
       dibujar();
     },
@@ -387,6 +408,10 @@ function crearPartida(dom, roles, frames, reducido, alDerrota, descubrimientos, 
   tarotUI = crearTarotUI({
     escenario: dom.escenario, mazo: catalogo.mazo, foco: dom.canvas, habilitado,
     alMostrarMazo: dibujar,
+    alSonido(id) {
+      audio.fase(tarotUI.modo());
+      audio.sonar(id);
+    },
     tarot: crearTarot(semilla, Object.keys(ARCANOS).map(Number)),
     alAbrir() {
       gestos.cancelar();
@@ -458,10 +483,17 @@ function crearPartida(dom, roles, frames, reducido, alDerrota, descubrimientos, 
     const reduce = reducido.matches;
     const eventos = combate.eventos();
     registro.eventos(eventos);
+    const area = camara.vista().area;
     for (const ev of eventos) {
       const x = ev.x * celda;
       const y = ev.y * celda;
+      const sonido = sonidoDeCombate(ev);
+      if (sonido) {
+        const lugar = ev.central ? {} : posicionSonora(camara.pantalla({ x, y }), area);
+        if (lugar) audio.sonar(sonido, lugar);
+      }
       if (ev.tipo === 'mordida' && ev.central) {
+        ultimaMordida = estado.tiempo;
         estado.impulso = Math.max(estado.impulso, 0.8);
       }
       if (ev.tipo === 'muerte-planta' && !ev.central) {
@@ -526,6 +558,10 @@ function crearPartida(dom, roles, frames, reducido, alDerrota, descubrimientos, 
       const genero = avanzar(estado, dt, efectos.energia(dt, genera, director.enCombate()));
       if (genero) {
         actualizarEnergia();
+        if (estado.tiempo - energiaSonora >= 19) {
+          energiaSonora = estado.tiempo;
+          audio.sonar('energia');
+        }
         if (dom.energia.dataset.pulso !== 'compra') pulso(dom.energia, 'latido', FEEDBACK.gesto);
         ultimoBrote = estado.tiempo;
         trayecto = null;
@@ -578,6 +614,26 @@ function crearPartida(dom, roles, frames, reducido, alDerrota, descubrimientos, 
     }
   }
 
+  function sincronizarAudio(vista = director.vista()) {
+    const modo = tarotUI.modo() ?? (combate.derrota()
+      ? (derrotaAvisada ? 'contemplacion' : 'derrota') : vista.fase);
+    if (modo === 'combate' && estado.tiempo >= proximaPresion) {
+      const central = jardin.central.celda;
+      let visibles = 0;
+      let cerca = 0;
+      for (const enemigo of combate.enemigos) {
+        if (enemigo.muerto) continue;
+        const pantalla = camara.pantalla({ x: enemigo.x * tablero.celda, y: enemigo.y * tablero.celda });
+        if (!camara.contiene(pantalla.x, pantalla.y)) continue;
+        visibles++;
+        if (Math.hypot(enemigo.x - central.x - .5, enemigo.y - central.y - .5) <= 3) cerca++;
+      }
+      presion = presionSonora(visibles, cerca, estado.tiempo - ultimaMordida);
+      proximaPresion = estado.tiempo + .24;
+    }
+    audio.fase(modo, modo === 'combate' ? presion : 0);
+  }
+
   function dibujar() {
     actualizarEnergia();
     dibujarMotas();
@@ -598,12 +654,17 @@ function crearPartida(dom, roles, frames, reducido, alDerrota, descubrimientos, 
     const muestra = vista ? vista.valido && vista.puntero : seleccionada;
     const alcance = muestra && (radio || tipo?.reflejo) && { ...muestra, radio, tipo: tipo.id };
     const vistaOleada = director.vista();
+    if (habilitado()) sincronizarAudio(vistaOleada);
     const fase = `${vistaOleada.numero}:${vistaOleada.fase}`;
     const aviso = !combate.derrota() && director.aviso();
-    if (aviso && !avisoVisual) anunciarOleada('Se acerca una oleada');
+    if (aviso && !avisoVisual) {
+      audio.sonar('aviso');
+      anunciarOleada('Se acerca una oleada');
+    }
     avisoVisual = aviso;
     if (faseVisual !== fase && !combate.derrota()) {
       if (vistaOleada.fase === 'combate' || vistaOleada.fase === 'recompensa') {
+        audio.sonar(vistaOleada.fase === 'combate' ? 'oleada' : 'cierre');
         pulsoCentro = FEEDBACK.oleada;
         anunciarOleada(vistaOleada.fase === 'combate' ? `Oleada ${vistaOleada.numero}` : 'Oleada superada');
       } else if (faseVisual.endsWith(':recompensa')) texto(dom.evento, '');
@@ -639,6 +700,7 @@ function crearPartida(dom, roles, frames, reducido, alDerrota, descubrimientos, 
     const central = jardin.central;
     const criticaCentral = !central.muerta && central.vida <= central.vidaMax * FEEDBACK.critico;
     if (criticaCentral && !criticoAnterior) {
+      audio.sonar('centralCritica');
       texto(dom.anuncio, 'La planta central está en estado crítico.');
     }
     criticoAnterior = criticaCentral;
@@ -674,6 +736,7 @@ function crearPartida(dom, roles, frames, reducido, alDerrota, descubrimientos, 
   return {
     simular,
     dibujar,
+    sincronizarAudio,
     ajustarCatalogo() {
       trayecto = null;
       catalogo.ajustar();
@@ -703,6 +766,14 @@ export function montarHerbario(contenedor, opciones = {}) {
   asegurarVariables();
   const roles = crearRoles(leerPaleta());
   const dom = construirDom(contenedor);
+  const audio = crearAudio();
+  const gestosAudio = new AbortController();
+  function despertarAudio(evento) {
+    if (evento.isTrusted && !document.hidden) audio.activar();
+  }
+  for (const tipo of ['pointerdown', 'pointerup', 'keydown', 'click']) {
+    contenedor.addEventListener(tipo, despertarAudio, { capture: true, signal: gestosAudio.signal });
+  }
   const rotuloCentro = crearRotulo(dom.centro, 'Centrar', { escala: 2 });
   const rotuloPausa = crearRotulo(dom.pausa, 'Pausa', { escala: 2, pausa: true });
   dom.rotuloEvento = crearRotulo(dom.evento, '', {
@@ -727,14 +798,24 @@ export function montarHerbario(contenedor, opciones = {}) {
     roles,
     reducido,
     descubrimientos,
+    audio,
+    alCambiarVista(anterior, nueva) {
+      if (anterior === 'catalogo' && nueva !== anterior) audio.sonar('herbarioCerrar');
+      if (nueva === 'catalogo' && anterior !== nueva) audio.sonar('herbarioAbrir');
+      audio.fase(nueva === 'catalogo' ? 'herbario' : 'pausa');
+    },
     caido: () => partida.derrota(),
     alAbrir() {
+      audio.fase('pausa');
+      audio.sonar('pausaAbrir');
       partida.cancelarGestos();
       detener();
       reloj.cortar();
       contenedor.classList.add('herbario-en-pausa');
     },
     alCerrar() {
+      audio.sonar('pausaCerrar');
+      partida.sincronizarAudio();
       contenedor.classList.remove('herbario-en-pausa');
       iniciar();
     },
@@ -743,10 +824,12 @@ export function montarHerbario(contenedor, opciones = {}) {
 
   function iniciarPartida() {
     partida = crearPartida(dom, roles, frames, reducido, datos => derrota.mostrar(datos), descubrimientos,
-      camara, proyectarTablero, () => !document.hidden && !pausa.abierta(), opciones);
+      camara, proyectarTablero, () => !document.hidden && !pausa.abierta(), audio, opciones);
   }
 
   function reiniciar() {
+    audio.reiniciar();
+    audio.sonar('reinicio');
     partida.destruir();
     camara.restablecer();
     derrota.ocultar();
@@ -812,6 +895,7 @@ export function montarHerbario(contenedor, opciones = {}) {
   const observador = new ResizeObserver(() => partida && ajustar());
   observador.observe(dom.escenario);
   const alVisibilidad = () => {
+    audio.visibilidad(!document.hidden);
     if (document.hidden) {
       partida?.cancelarGestos();
       detener();
@@ -837,6 +921,7 @@ export function montarHerbario(contenedor, opciones = {}) {
     partida.dibujar();
   });
   iniciarPartida();
+  audio.visibilidad(!document.hidden);
   observarDpr();
   cargarFuentePixel().then(alCambiarVentana, () => {});
   iniciar();
@@ -850,6 +935,8 @@ export function montarHerbario(contenedor, opciones = {}) {
     seleccionada: () => partida.seleccion.seleccionada(),
     destruir() {
       detener();
+      gestosAudio.abort();
+      audio.destruir();
       pausa.destruir();
       partida.destruir();
       partida = null;

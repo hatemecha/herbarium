@@ -8,7 +8,7 @@ const SIMBOLOS = {
 };
 const REVELAR = 1.65;
 
-export function crearRecompensaUI({ escenario, roles, reducido, alRevelar }) {
+export function crearRecompensaUI({ escenario, roles, reducido, alRevelar, alMostrar, alResultado }) {
   const raiz = document.createElement('section');
   raiz.className = 'recompensa';
   raiz.hidden = true;
@@ -30,6 +30,7 @@ export function crearRecompensaUI({ escenario, roles, reducido, alRevelar }) {
   let revelado = false;
   let pose = '';
   let enfocada = false;
+  let presentada = false;
 
   function ajustar() {
     if (raiz.hidden) return;
@@ -68,11 +69,16 @@ export function crearRecompensaUI({ escenario, roles, reducido, alRevelar }) {
         pose = '';
         revelado = false;
         enfocada = false;
+        presentada = false;
         return;
       }
       raiz.hidden = false;
       const { tiempo, resultado } = vista;
       const mostrar = reducido.matches || tiempo >= REVELAR;
+      if (!presentada && !mostrar && tiempo >= .55) {
+        presentada = true;
+        alMostrar?.();
+      }
       const paso = Math.floor(tiempo * 8);
       const tipo = mostrar ? resultado.tipo : paso % 2 ? 'vacia' : 'energia';
       const dx = mostrar ? 0 : [0, -1, 0, 1][paso % 4];
@@ -87,7 +93,10 @@ export function crearRecompensaUI({ escenario, roles, reducido, alRevelar }) {
       if (mostrar && boton === document.activeElement) raiz.focus({ preventScroll: true });
       boton.hidden = mostrar;
       accion.actualizar(mostrar ? '' : 'Ver resultado');
-      if (mostrar && !revelado) anunciar(texto);
+      if (mostrar && !revelado) {
+        anunciar(texto);
+        alResultado?.(resultado.tipo);
+      }
       revelado = mostrar;
       if (!enfocada) {
         enfocada = true;

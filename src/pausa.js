@@ -1,4 +1,5 @@
 import { mostrarTarotCatalogo } from './interfazTarot.js';
+import { crearControlesAudio } from './audio/controles.js';
 import { ENERGIA, TABLERO } from './config.js';
 import { crearAnimacion } from './animacion.js';
 import { PLANTAS } from './catalogo.js';
@@ -77,7 +78,7 @@ function retrato(tipo, frames, roles, grande) {
   };
 }
 
-export function crearPausa({ contenedor, boton, frames, roles, reducido, descubrimientos, alAbrir, alCerrar, alReiniciar, caido }) {
+export function crearPausa({ contenedor, boton, frames, roles, reducido, descubrimientos, alAbrir, alCerrar, alReiniciar, caido, audio, alCambiarVista }) {
   const dialogo = document.createElement('dialog');
   dialogo.className = 'pausa-dialogo';
   dialogo.style.setProperty('--casilla', `${TABLERO.celda}px`);
@@ -88,8 +89,16 @@ export function crearPausa({ contenedor, boton, frames, roles, reducido, descubr
       <div class="pausa-acciones">
         <button type="button" data-accion="reanudar">Reanudar</button>
         <button type="button" data-accion="catalogo">Catálogo</button>
+        <button type="button" data-accion="sonido">Sonido</button>
         <button type="button" data-accion="confirmar">Reiniciar</button>
       </div>
+    </section>
+    <section data-vista="sonido" data-raster-local hidden>
+      <header class="registro-cabecera">
+        <h2>Sonido</h2>
+        <button type="button" data-accion="volver">Volver</button>
+      </header>
+      <button type="button" data-audio-activo aria-label="Audio"></button>
     </section>
     <section data-vista="confirmar" hidden>
       <h2>¿Reiniciar la partida?</h2>
@@ -132,11 +141,12 @@ export function crearPausa({ contenedor, boton, frames, roles, reducido, descubr
     elemento.textContent = '';
     return crearRotulo(elemento, valor, opciones);
   }
-  const rotulos = [...dialogo.querySelectorAll('h2, p, button')].map((el) => rotular(el, {
+  const rotulos = [...dialogo.querySelectorAll('h2, p, button:not([data-audio-activo])')].map((el) => rotular(el, {
     escala: el.matches('h2') ? 2.25 : 1.65,
     ancho: el.matches('h2, p') ? () => el.clientWidth : null,
     cursor: el.matches('button'),
   }));
+  const controlesAudio = crearControlesAudio(dialogo.querySelector('[data-vista="sonido"]'), audio, roles);
   let vista = 'menu';
   let grupo = 'plantas';
   let seleccion;
@@ -190,6 +200,7 @@ export function crearPausa({ contenedor, boton, frames, roles, reducido, descubr
     principal?.ajustar(zoom);
     ajustarTarot?.();
     for (const miniatura of miniaturas) miniatura.ajustar(2);
+    controlesAudio.ajustar();
     actualizarRotulos();
     // Las cajas de texto pueden cambiar el alto de las filas y centrar de nuevo el diálogo.
     alinearSalida(central.lienzo, dpr);
@@ -279,14 +290,16 @@ export function crearPausa({ contenedor, boton, frames, roles, reducido, descubr
   }
 
   function mostrar(nuevaVista, foco) {
+    const anterior = vista;
     vista = nuevaVista;
     for (const seccion of vistas) seccion.hidden = seccion.dataset.vista !== vista;
     dialogo.dataset.vistaActiva = vista;
     if (vista === 'catalogo') tamañoMarco = undefined;
-    dialogo.setAttribute('aria-label', dialogo.querySelector('section:not([hidden]) h2').textContent);
-    dialogo.querySelector(foco)?.focus();
     dialogo.scrollTop = 0;
     ajustar();
+    dialogo.setAttribute('aria-label', dialogo.querySelector('section:not([hidden]) h2').textContent);
+    dialogo.querySelector(foco)?.focus({ preventScroll: true });
+    alCambiarVista?.(anterior, vista);
   }
 
   function volver() {
@@ -294,6 +307,8 @@ export function crearPausa({ contenedor, boton, frames, roles, reducido, descubr
   }
 
   function cerrar() {
+    if (vista === 'catalogo') alCambiarVista?.('catalogo', 'menu');
+    vista = 'menu';
     detenerRetratos();
     dialogo.close();
     boton.focus({ preventScroll: true });
@@ -316,6 +331,7 @@ export function crearPausa({ contenedor, boton, frames, roles, reducido, descubr
       mostrarGrupo(grupo);
       mostrar('catalogo', `[data-grupo="${grupo}"]`);
     },
+    sonido: () => mostrar('sonido', '[data-audio-activo]'),
     confirmar: () => mostrar('confirmar', '[data-vista="confirmar"] [data-accion="volver"]'),
     volver,
     reiniciar() {
@@ -327,8 +343,12 @@ export function crearPausa({ contenedor, boton, frames, roles, reducido, descubr
   boton.addEventListener('pointerdown', detenerPropagacion);
   dialogo.addEventListener('pointerdown', detenerPropagacion);
   dialogo.addEventListener('keydown', detenerPropagacion);
-  dialogo.addEventListener('focusin', actualizarRotulos);
-  dialogo.addEventListener('focusout', actualizarRotulos);
+  function actualizarFoco() {
+    actualizarRotulos();
+    controlesAudio.actualizarInterruptor();
+  }
+  dialogo.addEventListener('focusin', actualizarFoco);
+  dialogo.addEventListener('focusout', actualizarFoco);
   dialogo.addEventListener('scroll', ajustar, { capture: true });
   dialogo.addEventListener('click', (evento) => {
     const control = evento.target.closest('button');

@@ -23,8 +23,11 @@ function crearLaminaArcano(carta) {
   return {
     salida,
     ajustar,
-    revelar() {
-      if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    revelar(alGiro) {
+      if (matchMedia('(prefers-reduced-motion: reduce)').matches) {
+        alGiro?.();
+        return;
+      }
       const reverso = reversoArcano();
       const anchos = [imagen.width, 30, 12, 4, 18, 32];
       const poses = anchos.map((ancho, i) => {
@@ -37,14 +40,19 @@ function crearLaminaArcano(carta) {
       });
       poses.push(imagen);
       let anterior;
+      let frente = false;
       const inicio = performance.now();
       function fotograma(ahora) {
-        if (!salida.isConnected) return;
+        if (!salida.closest('dialog')?.open) return;
         const indice = Math.min(poses.length - 1, Math.max(0, Math.floor((ahora - inicio) / 95)));
         if (anterior !== indice) {
           anterior = indice;
           pose = poses[indice];
           ajustar();
+        }
+        if (!frente && indice >= 3) {
+          frente = true;
+          alGiro?.();
         }
         if (indice < poses.length - 1) requestAnimationFrame(fotograma);
       }
@@ -112,7 +120,7 @@ export function mostrarTarotCatalogo(lista, ficha, cartas) {
   return ajustar;
 }
 
-export function crearTarotUI({ escenario, mazo, tarot, alResponder, alAbrir, alMostrarMazo, foco, habilitado }) {
+export function crearTarotUI({ escenario, mazo, tarot, alResponder, alAbrir, alMostrarMazo, alSonido, foco, habilitado }) {
   const dialogo = document.createElement('dialog');
   dialogo.dataset.interfaz = '';
   dialogo.className = 'tarot-dialogo';
@@ -202,6 +210,7 @@ export function crearTarotUI({ escenario, mazo, tarot, alResponder, alAbrir, alM
     boton(cuerpo, 'Volver al jardín', evento => {
       if (evento.detail > 0 && !movimientoReducido() && performance.now() - revelada < 300) return;
       if (fase !== 'carta' || document.hidden) return;
+      alSonido?.('incorporar');
       if (matchMedia('(prefers-reduced-motion: reduce)').matches) {
         continuar();
         return;
@@ -212,7 +221,7 @@ export function crearTarotUI({ escenario, mazo, tarot, alResponder, alAbrir, alM
       esperaSalida = setTimeout(continuar, 390);
     });
     mostrar(encabezado);
-    lamina.revelar();
+    lamina.revelar(() => alSonido?.(carta.invertida ? 'arcanoInvertido' : 'arcano'));
   }
 
   function consultar(indice = 0) {
@@ -251,6 +260,7 @@ export function crearTarotUI({ escenario, mazo, tarot, alResponder, alAbrir, alM
     origen = control;
     alAbrir();
     consultar();
+    alSonido?.('mazo');
   }
   mazo.addEventListener('click', () => abrirMazo());
   mazo.addEventListener('pointerdown', evento => evento.stopPropagation());
@@ -278,6 +288,7 @@ export function crearTarotUI({ escenario, mazo, tarot, alResponder, alAbrir, alM
           if (roto || fase !== 'pregunta' || document.hidden) return;
           const carta = tarot.responder(pregunta, opcion.id);
           if (!carta) return;
+          alSonido?.('respuesta');
           alResponder(carta);
           mazo.hidden = false;
           const presentarCarta = () => revelar(carta, () => {
@@ -297,9 +308,11 @@ export function crearTarotUI({ escenario, mazo, tarot, alResponder, alAbrir, alM
         });
       }
       mostrar(encabezado);
+      alSonido?.('ritualEntrada');
     },
     consultar: abrirMazo,
     abierta: () => dialogo.open,
+    modo: () => !dialogo.open ? null : fase === 'mazo' ? 'mazo' : 'tarot',
     ajustar,
     destruir() {
       roto = true;
