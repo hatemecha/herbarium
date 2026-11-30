@@ -1,18 +1,20 @@
 import { ARCANOS, describirArcano } from './efectosTarot.js';
 import { alinearSalida, crearRotulo, prepararSalida, presentar, superficie, vestirMarco } from './interfazPixel.js';
-import { ilustrarArcano, reversoArcano } from './sprites/tarot.js';
+import { ANCHO_TAROT, ilustrarArcano, reversoArcano } from './sprites/tarot.js';
+import { leerPaleta } from './paleta.js';
 
 const orientacion = carta => carta.invertida ? 'Invertida' : 'Derecha';
 const romanos = ['', 'I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX', 'X', 'XI', 'XII', 'XIII', 'XIV', 'XV', 'XVI', 'XVII', 'XVIII', 'XIX', 'XX', 'XXI'];
 const titulo = carta => [romanos[carta.id], ARCANOS[carta.id].nombre, orientacion(carta)].filter(Boolean).join(' · ');
 
-function crearLaminaArcano(carta) {
-  const imagen = ilustrarArcano(carta.id, carta.invertida);
+function crearLaminaArcano(carta, entorno) {
+  const paleta = leerPaleta(entorno);
+  const imagen = ilustrarArcano(carta.id, carta.invertida, ANCHO_TAROT, paleta);
   const salida = document.createElement('canvas');
   salida.className = 'raster-ui tarot-lamina';
   salida.setAttribute('aria-hidden', 'true');
   let pose = imagen;
-  let zoomActual = 2;
+  let zoomActual = 3;
   function ajustar(zoom = zoomActual) {
     zoomActual = zoom;
     const dpr = window.devicePixelRatio || 1;
@@ -28,8 +30,8 @@ function crearLaminaArcano(carta) {
         alGiro?.();
         return;
       }
-      const reverso = reversoArcano();
-      const anchos = [imagen.width, 30, 12, 4, 18, 32];
+      const reverso = reversoArcano(paleta);
+      const anchos = [imagen.width, 20, 8, 2, 12, 22];
       const poses = anchos.map((ancho, i) => {
         const raster = superficie(imagen.width, imagen.height);
         const ctx = raster.getContext('2d');
@@ -88,7 +90,7 @@ export function mostrarTarotCatalogo(lista, ficha, cartas) {
 
   function mostrar(carta, boton) {
     for (const otro of lista.querySelectorAll('button')) otro.setAttribute('aria-pressed', String(otro === boton));
-    lamina = crearLaminaArcano(carta);
+    lamina = crearLaminaArcano(carta, ficha);
     const nombre = document.createElement('h3');
     rotulosFicha = [rotular(nombre, titulo(carta), 2)];
     ficha.replaceChildren(lamina.salida, nombre);
@@ -144,7 +146,7 @@ export function crearTarotUI({ escenario, mazo, tarot, alResponder, alAbrir, alM
       vestirMarco(opcion, getComputedStyle(opcion).getPropertyValue('--tarot-borde').trim(), dpr, 1.5);
     }
     for (const rotulo of rotulos) rotulo.actualizar();
-    lamina?.ajustar(window.innerHeight < 450 ? 1.5 : window.innerWidth < 640 ? 2 : 3);
+    lamina?.ajustar(window.innerHeight < 450 ? 2 : window.innerWidth < 640 || window.innerHeight < 640 ? 4 : 6);
     for (const rotulo of rotulos) rotulo.alinear();
   }
 
@@ -202,7 +204,7 @@ export function crearTarotUI({ escenario, mazo, tarot, alResponder, alAbrir, alM
   function revelar(carta, continuar) {
     cambiar('carta');
     const encabezado = texto(cuerpo, 'h2', titulo(carta));
-    lamina = crearLaminaArcano(carta);
+    lamina = crearLaminaArcano(carta, dialogo);
     cuerpo.append(lamina.salida);
     if (carta.nivel > 1) texto(cuerpo, 'p', 'Nivel ' + carta.nivel);
     for (const linea of detalle(carta, false)) texto(cuerpo, 'p', linea);
@@ -229,7 +231,7 @@ export function crearTarotUI({ escenario, mazo, tarot, alResponder, alAbrir, alM
     const carta = cartas[indice];
     cambiar('mazo');
     const encabezado = texto(cuerpo, 'h2', 'Arcanos activos');
-    lamina = crearLaminaArcano(carta);
+    lamina = crearLaminaArcano(carta, dialogo);
     cuerpo.append(lamina.salida);
     texto(cuerpo, 'p', titulo(carta) + ' · Nivel ' + carta.nivel);
     for (const linea of detalle(carta, false)) texto(cuerpo, 'p', linea);

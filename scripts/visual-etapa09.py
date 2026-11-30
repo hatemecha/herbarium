@@ -7,13 +7,13 @@ from pathlib import Path
 from playwright.sync_api import sync_playwright
 
 root = Path.cwd()
-out = root / 'docs/capturas/tarot-completo'
+out = Path(os.environ.get('HERBARIUM_CAPTURAS', root / 'docs/capturas/tarot-completo'))
 out.mkdir(parents=True, exist_ok=True)
 comprobar = run_path(str(root / '.agents/skills/herbarium-visual-review/scripts/comprobar_bloques.py'))['comprobar']
 base = os.environ.get('HERBARIUM_URL', 'http://localhost:4189')
 juego = root.joinpath('src/juego.js').read_text(encoding='utf-8')
 juego = juego.replace('const semilla = semillaNueva();', 'const semilla = window.semillaPrueba;')
-juego = juego.replace('  function dibujar() {', """  window.escenaTarot = { tablero, director, jardin, estado, combate, simular, dibujar };
+juego = juego.replace('  function dibujar() {', """  window.escenaTarot = { tablero, director, jardin, estado, combate, simular, dibujar, sincronizarAudio };
   function dibujar() {""")
 juego = juego.replace('raf = requestAnimationFrame(bucle);\n  }\n\n  function detener', '/* reloj conducido por la prueba */\n  }\n\n  function detener')
 juego = juego.replace(
@@ -29,7 +29,7 @@ avanzar = """async (politica) => {
   window.azarPrueba ??= crearAleatorio(window.semillaPrueba + 2);
   for (let i = 0; i < 6000 && !document.querySelector('.tarot-dialogo[open]') && !s.combate.derrota(); i++) {
     if (i % 30 === 0 && !s.director.enRecompensa()) {
-      const accion = ESTRATEGIAS[politica]({ t: s.combate.tiempo(), ...s, enemigos: s.combate.enemigos, aleatorio: window.azarPrueba });
+      const accion = ESTRATEGIAS[politica]?.({ t: s.combate.tiempo(), ...s, enemigos: s.combate.enemigos, aleatorio: window.azarPrueba });
       if (accion) s.jardin.plantar(accion.id, accion);
     }
     s.simular(1/60);
@@ -70,12 +70,19 @@ with sync_playwright() as pw:
     page.wait_for_function("typeof escenaTarot !== 'undefined'")
     page.evaluate("document.fonts.ready")
     assert page.evaluate("document.fonts.check('12px Terminus')")
+    page.screenshot(path=out / f'{nombre}-entrada.png', scale='device')
+    antes = page.evaluate("escenaTarot.combate.tiempo()")
+    comenzar = page.get_by_role('button', name='Comenzar')
+    assert comenzar.is_visible() and antes == 0
+    if tactil: comenzar.tap()
+    else: comenzar.press('Enter')
+    assert comenzar.is_hidden()
     assert page.evaluate('''async () => {
-      const { ilustrarArcano } = await import('/src/sprites/tarot.js');
+      const { ilustrarArcano, ANCHO_TAROT, ALTO_TAROT } = await import('/src/sprites/tarot.js');
       const { ARCANOS } = await import('/src/efectosTarot.js');
       for (const id of Object.keys(ARCANOS)) {
-        const normal = ilustrarArcano(id, false).getContext('2d').getImageData(0, 0, 48, 72).data;
-        const invertida = ilustrarArcano(id, true).getContext('2d').getImageData(0, 0, 48, 72).data;
+        const normal = ilustrarArcano(id, false).getContext('2d').getImageData(0, 0, ANCHO_TAROT, ALTO_TAROT).data;
+        const invertida = ilustrarArcano(id, true).getContext('2d').getImageData(0, 0, ANCHO_TAROT, ALTO_TAROT).data;
         for (let i = 0; i < normal.length; i++) {
           const espejo = normal.length - (i - i % 4) - 4 + i % 4;
           if (normal[i] !== invertida[espejo]) return false;
@@ -127,7 +134,7 @@ with sync_playwright() as pw:
         escala = int(lamina.get_attribute('data-escala-pixel'))
         rect = lamina.bounding_box()
         fisico = Image.open(BytesIO(page.screenshot(scale='device')))
-        erroresBloques, _ = comprobar(fisico, round(rect['x'] * dpr), round(rect['y'] * dpr), 48, 72, escala)
+        erroresBloques, _ = comprobar(fisico, round(rect['x'] * dpr), round(rect['y'] * dpr), 32, 48, escala)
         bloques.append({'escala': escala, 'distintos': erroresBloques})
         assert erroresBloques == 0, (nombre, erroresBloques)
       assert ritual.locator('[data-fase=carta]').is_visible()
@@ -157,17 +164,16 @@ with sync_playwright() as pw:
         assert ritual.is_hidden()
     assert cartas, (nombre, info, errores)
     if nombre == 'escritorio':
-      page.evaluate('''async () => {
-        if (!escenaTarot.combate.derrota()) {
-          const { ENEMIGOS } = await import('/src/catalogo.js');
-          const central = escenaTarot.jardin.central;
-          central.vida = .01;
-          const insecto = escenaTarot.combate.aparecerEn(central.celda.x + .5, central.celda.y + .5, ENEMIGOS.escarabajo);
-          insecto.objetivo = central;
-        }
-        for (let i = 0; i < 180; i++) escenaTarot.simular(1/60);
-        escenaTarot.dibujar();
-      }''')
+      # La partida sigue al dejar de reponer cultivos. La central cae por combate.
+      for _ in range(10):
+        info = siguiente(page, 'sin-reposicion')
+        if info['caido']: break
+        ritual = page.locator('.tarot-dialogo')
+        ritual.locator('.tarot-opciones button').first.click()
+        ritual.get_by_role('button', name='Volver al jardín').click()
+        ritual.wait_for(state='hidden')
+      assert info['caido'], info
+      page.evaluate("for(let i=0;i<180;i++) escenaTarot.simular(1/60); escenaTarot.dibujar()")
       assert page.locator('.derrota-datos').is_visible()
       page.get_by_role('button', name='Mazo final').click()
       assert page.locator('.tarot-dialogo [data-fase=mazo]').is_visible()
@@ -190,6 +196,13 @@ with sync_playwright() as pw:
       assert antes == page.evaluate("JSON.stringify([escenaTarot.estado,escenaTarot.combate.tiempo()])")
       assert page.locator('.energia').is_hidden() and page.locator('.catalogo').is_hidden()
       assert page.locator('.derrota-marco').count() == 4
+      page.get_by_role('button', name='Contemplar el jardín').click()
+      assert page.locator('.derrota').is_hidden()
+      page.keyboard.press('Tab')
+      page.get_by_role('button', name='Centrar jardín').click()
+      page.get_by_role('button', name='Volver al resumen').click()
+      assert page.locator('.derrota-datos').is_visible()
+      assert antes == page.evaluate("JSON.stringify([escenaTarot.estado,escenaTarot.combate.tiempo()])")
       page.get_by_role('button', name='Volver a jugar').click()
       assert page.locator('.derrota').is_hidden()
     page.locator('.pausa-boton').click()
@@ -209,38 +222,53 @@ with sync_playwright() as pw:
       tiempos = page.evaluate('''() => {
         const e = escenaTarot;
         const especies = ['cerbatana', 'campanilla', 'espino', 'hongo'];
-        for (let y = -10; y < 10; y++) for (let x = -10; x < 10; x++) {
-          if (x || y) e.jardin.sembrar(especies[((y + 10) * 3 + x + 10) % 4], { x, y });
-        }
-        e.dibujar();
-        return Array.from({length: 30}, () => {
+        const celdas = Array.from({ length: 575 }, (_, i) => ({
+          x: i % 25 - 12, y: Math.floor(i / 25) - 11,
+        })).filter(({ x, y }) => x || y).sort((a, b) => Math.hypot(a.x, a.y) - Math.hypot(b.x, b.y));
+        let total = 1;
+        const informe = {};
+        const medir = (fn, veces) => {
           const inicio = performance.now();
+          for (let i = 0; i < veces; i++) fn();
+          return (performance.now() - inicio) / veces;
+        };
+        for (const tamaño of [25, 100, 250, 400, 500]) {
+          while (total < tamaño) {
+            e.jardin.sembrar(especies[total % 4], celdas[total - 1]);
+            total++;
+          }
           e.dibujar();
-          return performance.now() - inicio;
-        }).sort((a, b) => a - b);
+          informe[tamaño] = {
+            simulacion: medir(() => e.simular(1/60), 60),
+            dibujoConInterfaz: medir(e.dibujar, 25),
+            audioPresentacion: medir(e.sincronizarAudio, 100),
+            pasoYDibujo: medir(() => { e.simular(1/60); e.dibujar(); }, 25),
+          };
+        }
+        return informe;
       }''')
-      page.screenshot(path=out/'400-plantas.png', animations='disabled')
+      page.screenshot(path=out/'500-plantas.png', animations='disabled')
     page.evaluate('montaje.destruir()')
     assert page.locator('.tarot-dialogo, .tarot-mazo').count() == 0
     assert not errores, errores
-    informe[nombre] = {'viewport': [ancho, alto], 'dpr': dpr, 'tactilEmulado': tactil, 'movimientoReducido': reducido, 'paletaAlternativa': nombre == 'horizontal', 'cartas': cartas, 'bloquesFisicos': bloques, 'dibujo400Ms': tiempos}
+    informe[nombre] = {'viewport': [ancho, alto], 'dpr': dpr, 'tactilEmulado': tactil, 'movimientoReducido': reducido, 'paletaAlternativa': nombre == 'horizontal', 'cartas': cartas, 'bloquesFisicos': bloques, 'preparacionMsPorLlamada': tiempos}
     print(nombre, cartas, flush=True)
     page.close()
-  atlas = browser.new_page(viewport={'width':1200,'height':880})
+  atlas = browser.new_page(viewport={'width':1200,'height':1020})
   atlas.goto(base)
-  atlas.wait_for_function("Number(document.querySelector('.energia').dataset.valor) >= 1")
+  atlas.get_by_role('button', name='Comenzar').click()
   atlas.evaluate('''async () => {
     const { ilustrarArcano } = await import('/src/sprites/tarot.js');
     const { ARCANOS } = await import('/src/efectosTarot.js');
     const fila = document.createElement('main');
-    fila.style.cssText = 'position:fixed;inset:0;z-index:10;display:grid;grid-template-columns:repeat(6,148px);place-content:center;gap:24px;background:#070807;color:#e4dec9';
+    fila.style.cssText = 'position:fixed;inset:0;z-index:10;display:grid;grid-template-columns:repeat(6,148px);place-content:center;gap:16px;background:#0b0d11;color:#e8eaef';
     for (const [id, arcano] of Object.entries(ARCANOS)) {
       const figura = document.createElement('figure');
       figura.style.cssText = 'width:132px;margin:0;text-align:center';
       const lamina = ilustrarArcano(id, false);
-      lamina.style.cssText = 'width:96px;height:144px;image-rendering:pixelated';
+      lamina.style.cssText = 'width:128px;height:192px;image-rendering:pixelated';
       const titulo = document.createElement('figcaption');
-      titulo.style.cssText = 'margin-top:12px';
+      titulo.style.cssText = 'margin-top:8px;font:16px Terminus,monospace';
       titulo.textContent = arcano.nombre;
       figura.append(lamina, titulo);
       fila.append(figura);
@@ -252,14 +280,14 @@ with sync_playwright() as pw:
     const { ilustrarArcano } = await import('/src/sprites/tarot.js');
     const superficie = document.querySelector('main');
     superficie.replaceChildren();
-    superficie.style.cssText += ';grid-template-columns:repeat(4,216px);gap:24px;';
-    for (const id of [2, 16]) for (const ancho of [48, 64, 80, 96]) {
+    superficie.style.cssText += ';grid-template-columns:repeat(3,216px);gap:24px;';
+    for (const id of [2, 16]) for (const escala of [2, 4, 6]) {
       const figura = document.createElement('figure');
       figura.style.cssText = 'margin:0;text-align:center';
-      const lamina = ilustrarArcano(id, false, ancho);
-      lamina.style.cssText = 'width:'+(ancho*2)+'px;height:'+(ancho*3)+'px;image-rendering:pixelated';
+      const lamina = ilustrarArcano(id, false);
+      lamina.style.cssText = 'width:'+(lamina.width*escala)+'px;height:'+(lamina.height*escala)+'px;image-rendering:pixelated';
       const titulo = document.createElement('figcaption');
-      titulo.textContent = ancho + ' × ' + ancho * 1.5;
+      titulo.textContent = escala + '×';
       figura.append(lamina, titulo);
       superficie.append(figura);
     }

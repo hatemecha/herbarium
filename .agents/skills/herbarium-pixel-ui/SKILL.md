@@ -18,7 +18,7 @@ Diseñar la forma en una resolución lógica baja y escalar el resultado rasteri
 6. Estados: reposo, disponible, insuficiente, seleccionado, foco, pulsado, deshabilitado, pausa y derrota. Diferenciar con forma/posición/contraste además del color. Mantener área táctil y posición estables, foco visible y semántica de botones/diálogo. No añadir hover obligatorio.
 7. Revisar todo en el juego real: 320×568, 390×844 DPR3, 844×390 DPR2, 1280×800 y al menos DPR fraccionario (p. ej. 1.25); probar texto largo, saldo grande, scroll del catálogo, zoom, teclado y movimiento reducido. Si no cabe, simplificar o reordenar; no deformar el píxel ni tapar el jardín.
 
-## Próximas pantallas
-El tarot y las preguntas deberán usar el mismo alfabeto visual: ilustración original a resolución lógica propia, tipografía validada, respuesta clara y animación por cuadros. Esta skill no autoriza implementarlos. Evitar el modal web disfrazado de carta.
+## Tarot y entrada
+El ritual usa ilustraciones originales de 32 × 48, respuesta semántica y animación por cuadros. La entrada de RC1 reutiliza la central del tablero y rótulos del raster común. El foco, el movimiento reducido y la lectura del efecto siguen disponibles en ambos flujos.
 
 Aplicar `herbarium-visual-review`. Si la tarea es puramente lógica, no introducir cambios visuales por iniciativa propia.

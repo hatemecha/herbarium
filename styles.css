@@ -310,9 +310,9 @@
 }
 
 .tarot-dialogo {
-  --tarot-tinta: #eee9d9;
-  --tarot-papel: #101110;
-  --tarot-borde: #777467;
+  --tarot-tinta: var(--ink);
+  --tarot-papel: var(--panel);
+  --tarot-borde: color-mix(in srgb, var(--brand) 50%, var(--ink));
   position: fixed;
   inset: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
   margin: auto;
@@ -328,7 +328,7 @@
 }
 
 .tarot-dialogo::backdrop {
-  background: #090a09;
+  background: var(--bg);
 }
 
 @media (prefers-reduced-motion: no-preference) {
@@ -350,7 +350,7 @@
 .tarot-dialogo section { padding: 1rem; }
 .tarot-dialogo h2 { margin: 0 0 1rem; }
 .tarot-dialogo h2:focus { outline: none; }
-.tarot-dialogo p { margin: .5rem 0; color: #c3bba5; }
+.tarot-dialogo p { margin: .5rem 0; color: var(--tinta-lectura); }
 .tarot-dialogo .pixel-posicion { margin-inline: auto; }
 .tarot-dialogo [data-fase="pregunta"] .pixel-posicion > canvas { position: absolute; }
 .tarot-dialogo button {
@@ -365,7 +365,7 @@
 }
 
 .tarot-dialogo button:hover,
-.tarot-dialogo button:focus-visible { background-color: #22231f; }
+.tarot-dialogo button:focus-visible { background-color: var(--hover); }
 .tarot-dialogo button:focus-visible { outline: 2px solid var(--tarot-tinta); outline-offset: -3px; }
 .tarot-opciones { display: grid; gap: .5rem; }
 .tarot-dialogo [data-fase="pregunta"] { padding: 8px; }

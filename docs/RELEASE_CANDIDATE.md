@@ -10,6 +10,7 @@
 - Una caché del perímetro cultivable invalida su geometría al nacer, desaparecer o retirar una planta. La energía y los descuentos se vuelven a comprobar en cada consulta.
 - La geometría local de la iluminación de la central se precalcula para reutilizar distancias y ángulos. La ondulación, el pulso y el tramado conservan su cálculo.
 - La configuración de producción solo cambia la garantía del primer tarot. Plantas, insectos, oleadas, economía, arcanos, preguntas, partitura y mezcla conservan sus parámetros.
+- La revisión artística posterior redibujó las 22 láminas simbólicas en una grilla de 32 × 48. El ritual, el mazo y el catálogo usan la misma baraja con los acentos de la paleta activa. El propietario indicó que el resultado visual no lo dejó conforme. La dirección artística del tarot sigue pendiente de aprobación.
 
 La entrada usa la flor, una acción y espacio oscuro. Conserva la baja densidad gráfica y el texto raster que se examinaron en las referencias. La ayuda aplica una tarea a la vez y el protocolo observa dónde se detiene una persona antes de intervenir. [MEK.txt](https://mektxt.com/) · [DOS-AGE](https://dos-age.com/) · [Equipo de Portal sobre su proceso de playtesting](https://media.gdcvault.com/GD_Mag_Archives/GDM_January_2008.pdf)
 
