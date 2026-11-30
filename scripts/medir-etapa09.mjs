@@ -10,6 +10,8 @@ const min = 60;
 const seleccion = process.argv[4] ?? 'todas';
 const experimental = process.argv[5] === 'orientaciones';
 const experimento = process.argv[5];
+const limitePrimerTarot = Number(process.argv[7] ?? RECOMPENSAS.limitePrimerTarot);
+const individuales = experimento?.startsWith('individuales');
 const completo = experimento === 'estres-completo';
 const estres = completo || experimento === 'estres';
 const horizonte = process.argv[6] === undefined && estres ? 3680 : Number(process.argv[6] ?? 30) * min;
@@ -33,6 +35,9 @@ const politicas = [
 ];
 
 // La política elige especie con reglas comunes y adapta dónde la cultiva.
+for (const nombre of ['principiante', 'avanzada']) {
+  if (seleccion === nombre) politicas.push([nombre, ESTRATEGIAS[nombre], sintetica('alternante')]);
+}
 const geometrias = {
   expandida: ({ x, y }) => Math.hypot(x, y),
   ramificada: ({ x, y }) => Math.abs(x) + Math.abs(y) - 2 * Math.min(Math.abs(x), Math.abs(y)),
@@ -58,11 +63,12 @@ if (seleccion === 'explotadora') politicas.push(['explotadora', ctx => {
 
 for (const [politica, estrategia, responderTarot] of politicas) {
   if (seleccion !== 'todas' && seleccion !== politica) continue;
-  const modos = experimento === 'individuales' ? Object.keys(TAROT_ARCANOS).map(id => 'arcano-' + id)
+  const modos = individuales ? Object.keys(TAROT_ARCANOS).map(id => 'arcano-' + id)
     : estres ? [experimento] : experimental ? ['derechas', 'invertidas', 'mezcla'] : experimento === 'solo-mazo' ? ['mezcla'] : experimento === 'ablacion' ? ['mezcla', 'sin-economia', 'sin-resistencia', 'sin-posicion'] : ['base', 'ocho', 'mezcla'];
   for (const modo of modos) {
     const tarot = modo !== 'base' && !completo;
-    const invertirTarot = modo === 'derechas' ? false : modo === 'invertidas' ? true : undefined;
+    const invertirTarot = modo === 'derechas' || experimento === 'individuales-derechas' ? false
+      : modo === 'invertidas' || experimento === 'individuales-invertidas' ? true : undefined;
     const partidas = Array.from({ length: corridas }, (_, i) => simularPartida({
       semilla: semillaBase + i,
       estrategia,
@@ -81,13 +87,25 @@ for (const [politica, estrategia, responderTarot] of politicas) {
         arcanosIniciales: completo ? Object.keys(TAROT_ARCANOS).flatMap(id => [false, true]
           .map(invertida => ({ id: Number(id), invertida, nivel: 10000 }))) : undefined,
         oleadas: estres ? { base: 23, lineal: 14, cuadratica: 1, continuacion: 18 } : undefined,
-        recompensas: { ...RECOMPENSAS, tarot, limiteTarot: estres ? 1 : RECOMPENSAS.limiteTarot },
+        recompensas: { ...RECOMPENSAS, tarot, limitePrimerTarot, limiteTarot: estres ? 1 : RECOMPENSAS.limiteTarot },
       },
     }));
     const cartas = partidas.flatMap(p => p.arcanos);
     const mediana = percentil(partidas.map(p => p.tiempoActivo), .5);
+    const primeros = partidas.flatMap(p => p.arcanos.slice(0, 1).map(c => c.tiempoActivo));
+    const percentiles = valores => valores.length ? [.1, .5, .9].map(p => percentil(valores, p)) : null;
     console.log(JSON.stringify({
-      politica, modo, horizonte, corridas, semillaBase, mediana,
+      politica, modo, horizonte, corridas, semillaBase, mediana, limitePrimerTarot, invertirTarot,
+      muertes: partidas.filter(p => p.derrota).length,
+      censuradas: partidas.filter(p => !p.derrota).length,
+      p5: partidas.filter(p => p.tiempo >= 5 * min).length,
+      p10: partidas.filter(p => p.tiempo >= 10 * min).length,
+      compra: percentiles(partidas.flatMap(p => p.primeraCompra == null ? [] : [p.primeraCompra])),
+      primerTarot: { partidas: primeros.length, activo: percentiles(primeros),
+        derrotasSinTarot: partidas.filter(p => p.derrota && !p.arcanos.length).length },
+      perdidas: sumar(partidas, 'plantasPerdidas') / corridas,
+      ocupacion: percentiles(partidas.map(p => p.ocupacion)),
+      intervaloCompraMaximo: percentiles(partidas.map(p => p.intervaloCompraMaximo)),
       p10Activo: percentil(partidas.map(p => p.tiempoActivo), .1),
       p90Activo: percentil(partidas.map(p => p.tiempoActivo), .9),
       p15: partidas.filter(p => p.tiempo >= 15 * min).length,

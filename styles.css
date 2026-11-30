@@ -4,11 +4,9 @@
   font-display: block;
 }
 
-* { box-sizing: border-box; }
+:is(.herbario-pagina, .herbario), :is(.herbario-pagina, .herbario) * { box-sizing: border-box; }
 
-html, body { height: 100%; }
-
-body {
+.herbario-pagina {
   margin: 0;
   background: var(--bg, #0b0d11);
   color: var(--ink, #e8eaef);
@@ -56,6 +54,20 @@ body {
   display: flex;
   align-items: center;
 }
+.herbario-esperando :is(.catalogo, .herbario-barra) { visibility: hidden; }
+.herbario-entrada {
+  inset: min(calc(50% + 84px), calc(100% - 104px - env(safe-area-inset-bottom))) 0 auto;
+  margin: 0 auto;
+  max-width: calc(100% - 32px);
+  padding: 8px 16px;
+  border: 0;
+  background: var(--bg);
+  color: var(--ink);
+}
+.herbario-entrada::backdrop { background: transparent; }
+.herbario-entrada h1 { margin: 0; font-weight: normal; }
+.herbario-entrada button { margin: 8px auto 0; color: var(--spark); }
+.pausa-dialogo button[hidden] { display: none; }
 .centro-boton { position: absolute; inset-inline-start: 0; color: var(--muted); }
 .pausa-boton { position: absolute; inset-inline-end: 0; color: var(--muted); }
 .centro-boton:focus-visible, .pausa-boton:focus-visible, .pausa-dialogo button:focus-visible, .derrota-boton:focus-visible {
@@ -407,7 +419,16 @@ body {
 }
 
 .herbario:has(.derrota:not([hidden])) :is(.herbario-barra, .catalogo) { display: none; }
-.derrota [hidden] { display: none; }
+.derrota [hidden], .derrota-volver[hidden] { display: none; }
+.derrota-volver {
+  position: absolute;
+  inset: auto 0 8px;
+  margin-inline: auto;
+  width: max-content;
+  max-width: 100%;
+  z-index: 2;
+  background: var(--bg);
+}
 .tarot-indice { max-inline-size: 100%; min-block-size: 44px; padding: .5rem; color: inherit; background: var(--tarot-papel); border: 1px solid var(--tarot-borde); font: inherit; }
 
 

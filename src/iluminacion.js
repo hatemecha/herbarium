@@ -16,6 +16,8 @@ export function crearIluminacion({ fondo }) {
   const pasos = LUZ.niveles - 1;
   const [r, g, b] = fondo;
   let imagen, transmision;
+  let perfilCentral;
+  const alfas = new Uint8Array(pasos + 1);
   const fuentes = [];
   const perfiles = new WeakMap();
 
@@ -52,6 +54,29 @@ export function crearIluminacion({ fondo }) {
     if (indice >= 0) fuentes.splice(indice, 1);
   }
 
+  function geometriaCentral(centro, radio) {
+    if (perfilCentral?.x === centro.x && perfilCentral.y === centro.y && perfilCentral.radio >= radio) {
+      return perfilCentral;
+    }
+    const x0 = Math.floor(centro.x - radio);
+    const y0 = Math.floor(centro.y - radio);
+    const ancho = Math.ceil(centro.x + radio) - x0;
+    const alto = Math.ceil(centro.y + radio) - y0;
+    const distancias = new Float64Array(ancho * alto);
+    const angulos = new Float64Array(ancho * alto);
+    for (let y = 0; y < alto; y++) {
+      const dy = y + y0 + 0.5 - centro.y;
+      for (let x = 0; x < ancho; x++) {
+        const dx = x + x0 + 0.5 - centro.x;
+        const i = y * ancho + x;
+        distancias[i] = Math.hypot(dx, dy);
+        angulos[i] = 5 * Math.atan2(dy, dx);
+      }
+    }
+    perfilCentral = { ...centro, radio, x0, y0, ancho, distancias, angulos };
+    return perfilCentral;
+  }
+
   function actualizar(t, impulso, reducido, centro, opacidad, { x: ox, y: oy, ancho, alto }) {
     if (!imagen || canvas.width !== ancho || canvas.height !== alto) {
       canvas.width = ancho;
@@ -77,12 +102,13 @@ export function crearIluminacion({ fondo }) {
     const oscuridad = 1 - LUZ.levantarPenumbra * opacidad;
     transmision.fill(1);
     const radio = Math.ceil(Math.max(nRad * 4, Math.max(aRad, bRad) * (1 + organica)));
+    const perfil = geometriaCentral(centro, radio);
+    const fase = t * 0.6;
     for (let y = Math.max(oy, Math.floor(centro.y - radio)); y < Math.min(oy + alto, Math.ceil(centro.y + radio)); y++) {
       for (let x = Math.max(ox, Math.floor(centro.x - radio)); x < Math.min(ox + ancho, Math.ceil(centro.x + radio)); x++) {
-        const dx = x + 0.5 - centro.x;
-        const dy = y + 0.5 - centro.y;
-        const d = Math.hypot(dx, dy);
-        const ondulacion = 1 + organica * Math.sin(5 * Math.atan2(dy, dx) + t * 0.6);
+        const i = (y - perfil.y0) * perfil.ancho + x - perfil.x0;
+        const d = perfil.distancias[i];
+        const ondulacion = organica ? 1 + organica * Math.sin(perfil.angulos[i] + fase) : 1;
         const df = d / ondulacion;
 
         const nucleo = Math.exp(-((d / nRad) ** 2)) * nInt;
@@ -101,6 +127,7 @@ export function crearIluminacion({ fondo }) {
       }
     }
 
+    for (let nivel = 0; nivel <= pasos; nivel++) alfas[nivel] = Math.round(255 * (1 - nivel / pasos) * oscuridad);
     for (let y = oy; y < oy + alto; y++) {
       for (let x = ox; x < ox + ancho; x++) {
         const i = (y - oy) * ancho + x - ox;
@@ -108,7 +135,7 @@ export function crearIluminacion({ fondo }) {
         const umbral = (BAYER[((y & 3) << 2) + (x & 3)] + 0.5) / 16;
         const nivel = Math.min(pasos, Math.floor(luz * pasos + umbral));
         const p = i * 4;
-        imagen.data[p + 3] = Math.round(255 * (1 - nivel / pasos) * oscuridad);
+        imagen.data[p + 3] = alfas[nivel];
       }
     }
 

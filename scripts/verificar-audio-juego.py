@@ -246,6 +246,7 @@ with sync_playwright() as playwright:
         invertida = nombre == 'horizontal'
         pagina, errores = contexto(navegador, ancho, alto, dpr, tactil, 94118 if invertida else 94085)
         assert pagina.evaluate('contextos.length') == 0
+        pulsar(pagina.get_by_role('button', name='Comenzar'), tactil)
         pulsar(pagina.get_by_role('button', name='Pausa'), tactil)
         pagina.wait_for_function("contextos.length === 1 && contextos[0].state === 'running'")
         pulsar(pagina.get_by_role('button', name='Catálogo'), tactil)
@@ -302,6 +303,8 @@ with sync_playwright() as playwright:
         print(nombre, 'correcto', flush=True)
     activo, errores_activo = contexto(navegador, 1280, 800, 1, False)
     mudo, errores_mudo = contexto(navegador, 1280, 800, 1, False)
+    activo.get_by_role('button', name='Comenzar').click()
+    mudo.evaluate("document.querySelector('.herbario-entrada button').click()")
     A = estado_determinista(activo, True)
     B = estado_determinista(mudo, False)
     assert A == B and len(A['plantas']) > 1, (A, B)

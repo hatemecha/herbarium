@@ -185,6 +185,7 @@ export const TAROT_ARCANOS = {
 export const RECOMPENSAS = {
   pesos: { energia: 50, tarot: 30, vacia: 20 },
   tarot: true,
+  limitePrimerTarot: 2,
   limiteTarot: 4,
   baseEnergia: 10,
   incrementoEnergia: 4,

@@ -38,6 +38,9 @@ const AVISOS_COLOCACION = {
   oculta: 'Terreno sin descubrir.',
   aislada: 'Junto a una planta viva.',
 };
+const DIRECCIONES_TECLADO = {
+  ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1],
+};
 const PAUSA_ENERGIA = 'La central descansa.';
 
 function pintarEnergia(canvas, botonPausa, roles, valor) {
@@ -74,7 +77,7 @@ function construirDom(contenedor) {
     </header>
     <div class="herbario-campo">
       <div class="herbario-escenario">
-        <canvas class="tablero" tabindex="0" role="img" aria-label="Jardín en penumbra. Más y menos para acercar o alejar. Cero para volver a la planta central."></canvas>
+        <canvas class="tablero" tabindex="0" role="img" aria-label="Jardín en penumbra. Flechas para elegir una casilla, Enter para actuar, Escape para cancelar. Más y menos para el zoom. Cero para centrar."></canvas>
         <div class="escenario-evento" aria-hidden="true"></div>
       </div>
     </div>
@@ -102,7 +105,7 @@ function construirFrames(roles) {
 }
 
 function crearPartida(dom, roles, frames, reducido, alDerrota, descubrimientos, camara, alMoverVista, habilitado, audio,
-  { recompensas, alTarot } = {}) {
+  { recompensas, alTarot, aprendizaje } = {}) {
   const tablero = crearMundo();
   const semilla = semillaNueva();
   let efectos;
@@ -118,13 +121,14 @@ function crearPartida(dom, roles, frames, reducido, alDerrota, descubrimientos, 
   const estado = crearEstado();
   efectos = crearEfectosTarot(estado, semilla);
   const registro = crearRegistro();
-  const comienzo = performance.now();
+  let comienzo;
   let tiempoPremios = 0;
   const premios = { energia: 0, vacia: 0, tarot: 0 };
   let retiradas = 0;
   let recuperada = 0;
   const eventosUI = new AbortController();
   let usandoPala = false;
+  let cursorTeclado = null;
   let retiroVista = null;
   let retiroPendiente = null;
   let avisoVisual = false;
@@ -208,7 +212,10 @@ function crearPartida(dom, roles, frames, reducido, alDerrota, descubrimientos, 
       render.registrarPlanta(planta);
       actualizarEnergia();
       if (planta.id !== 'central') {
-        if (planta.costePagado) audio.sonar('plantar');
+        if (planta.costePagado) {
+          audio.sonar('plantar');
+          aprendizaje?.completar();
+        }
         if (planta.costePagado) registro.gastada(planta.costePagado, planta.id);
         inspeccion = null;
         marcar('plantada', planta.celda);
@@ -257,7 +264,7 @@ function crearPartida(dom, roles, frames, reducido, alDerrota, descubrimientos, 
     animadores,
     roles,
     alConsultar: (id) => { consulta = id; },
-    alPala() {
+    alPala(teclado) {
       if (!operable() || director.vista().numero < PALA.desdeOleada) return;
       if (usandoPala) cancelarPala();
       else {
@@ -267,9 +274,14 @@ function crearPartida(dom, roles, frames, reducido, alDerrota, descubrimientos, 
         usandoPala = true;
         audio.sonar('seleccionar');
         texto(dom.anuncio, 'Elegí una planta para retirar.');
+        if (teclado) activarCursor();
       }
     },
-    alElegir: (id) => { if (elegible(id)) colocacion.alternar(id); },
+    alElegir(id, teclado) {
+      if (!elegible(id)) return;
+      colocacion.alternar(id);
+      if (teclado && colocacion.activa()) activarCursor();
+    },
   });
   const colocacion = crearColocacion({
     canvas: dom.canvas,
@@ -300,7 +312,7 @@ function crearPartida(dom, roles, frames, reducido, alDerrota, descubrimientos, 
     return energia;
   }
 
-  function usarPala(e, celda) {
+  function usarPala(celda, tactil) {
     const energia = consultarRetiro(celda);
     if (energia === null) {
       audio.sonar('invalida');
@@ -308,7 +320,7 @@ function crearPartida(dom, roles, frames, reducido, alDerrota, descubrimientos, 
       return;
     }
     const ocupante = tablero.ocupante(celda.x, celda.y);
-    if (e.pointerType === 'touch' && retiroPendiente !== ocupante) {
+    if (tactil && retiroPendiente !== ocupante) {
       retiroPendiente = ocupante;
       texto(dom.anuncio, `Recuperás ${energia} de energía. Tocá otra vez para retirar.`);
       return;
@@ -368,15 +380,17 @@ function crearPartida(dom, roles, frames, reducido, alDerrota, descubrimientos, 
       dibujar();
     },
     alTocar(e) {
+      cursorTeclado = null;
       const celda = celdaDe(e);
       if (!celda) return;
       if (usandoPala) {
-        usarPala(e, celda);
+        usarPala(celda, e.pointerType === 'touch');
         return;
       }
       if (!colocacion.pulsar(e)) seleccion.pulsar(e);
     },
     alSobrevolar(e) {
+      cursorTeclado = null;
       if (usandoPala) {
         if (e.pointerType !== 'touch') consultarRetiro(celdaDe(e));
         return;
@@ -393,6 +407,47 @@ function crearPartida(dom, roles, frames, reducido, alDerrota, descubrimientos, 
     alSoltar: colocacion.soltar,
     alCancelarSemilla: colocacion.cancelar,
   });
+
+  function mostrarCursor(celda) {
+    cursorTeclado = celda;
+    const { area, escala } = camara.vista();
+    const mundo = { x: (celda.x + .5) * tablero.celda, y: (celda.y + .5) * tablero.celda };
+    const punto = camara.pantalla(mundo);
+    if (!camara.contiene(punto.x, punto.y)) {
+      camara.enfocar(escala, mundo, { x: area.left + area.width / 2, y: area.top + area.height / 2 });
+      alMoverVista();
+    }
+    if (usandoPala) consultarRetiro(celda);
+    else if (colocacion.activa()) colocacion.mostrarCelda(celda);
+    const planta = tablero.ocupante(celda.x, celda.y);
+    const disponible = colocacion.activa() && jardin.colocable(colocacion.tipoActivo(), celda);
+    texto(dom.anuncio, `Casilla ${celda.x}, ${celda.y}. ${planta?.tipo.nombre ?? (disponible ? 'Disponible para plantar.' : 'Vacía.')}`);
+    dibujar();
+  }
+
+  function activarCursor() {
+    dom.canvas.focus({ preventScroll: true });
+    const { area } = camara.vista();
+    mostrarCursor(cursorTeclado ?? desdePantalla(area.left + area.width / 2, area.top + area.height / 2) ?? tablero.centro);
+  }
+
+  dom.canvas.addEventListener('blur', () => { cursorTeclado = null; }, { signal: eventosUI.signal });
+  dom.canvas.addEventListener('keydown', (evento) => {
+    const direccion = DIRECCIONES_TECLADO[evento.key];
+    if ((!direccion && evento.key !== 'Enter' && evento.key !== ' ') ||
+        (!operable() && !(derrotaAvisada && habilitado() && !tarotUI.abierta())) ||
+        evento.altKey || evento.ctrlKey || evento.metaKey) return;
+    evento.preventDefault();
+    if (!cursorTeclado) activarCursor();
+    if (direccion) {
+      const siguiente = { x: cursorTeclado.x + direccion[0], y: cursorTeclado.y + direccion[1] };
+      if (tablero.contiene(siguiente.x, siguiente.y)) mostrarCursor(siguiente);
+    } else if (!evento.repeat) {
+      if (usandoPala) usarPala(cursorTeclado, false);
+      else if (!colocacion.pulsarCelda(cursorTeclado, true)) seleccion.pulsarCelda(cursorTeclado);
+      dibujar();
+    }
+  }, { signal: eventosUI.signal });
 
   const recompensaUI = crearRecompensaUI({
     escenario: dom.escenario, roles, reducido,
@@ -550,6 +605,7 @@ function crearPartida(dom, roles, frames, reducido, alDerrota, descubrimientos, 
   }
 
   function simular(dt) {
+    comienzo ??= performance.now();
     if (tarotUI.abierta()) return;
     if (derrotaAvisada) {
       seleccion.actualizar(dt);
@@ -660,13 +716,14 @@ function crearPartida(dom, roles, frames, reducido, alDerrota, descubrimientos, 
     if (usandoPala && retiroVista?.celda) consultarRetiro(retiroVista.celda);
     const vista = colocacion.vista();
     const puntero = !tactil.matches && vista?.valido ? vista.puntero : null;
-    const casilla = puntero ? puntero.y * tablero.columnas + puntero.x : null;
+    const casilla = puntero ? `${puntero.x},${puntero.y}` : null;
     if (casilla !== null && casilla !== casillaPreview && estado.tiempo - ultimoPreview >= 0.16) {
       motasDeCasilla(puntero, 2, roles.marcaSuave);
       ultimoPreview = estado.tiempo;
     }
     casillaPreview = casilla;
     const marcas = seleccion.marcas().filter((marca) => !(vista && marca.tipo === 'sobrevuelo'));
+    if (cursorTeclado) marcas.push({ tipo: 'seleccion', celda: cursorTeclado, presencia: 1 });
     const seleccionada = seleccion.seleccionada();
     const planta = seleccionada && tablero.ocupante(seleccionada.x, seleccionada.y);
     const tipo = vista ? PLANTAS[vista.tipoId] : planta?.tipo;
@@ -745,7 +802,9 @@ function crearPartida(dom, roles, frames, reducido, alDerrota, descubrimientos, 
       reducido: reducido.matches,
       panel: panelId,
       herramienta: usandoPala ? (retiroVista?.energia == null ? 'Elegí una planta para retirar.'
-        : `Recuperás ${retiroVista.energia} de energía.`) : (consecuencias || (planta && !panelId ? textoFicha(planta, jardin.ataque(planta)) : null)),
+        : `Recuperás ${retiroVista.energia} de energía.`) : (consecuencias || (planta && !panelId ? textoFicha(planta, jardin.ataque(planta)) : null)
+        || (activa && aprendizaje?.pendiente() ? `${PLANTAS[activa].descripcion} Plantá junto a una planta viva.` : null)
+        || (aprendizaje?.pendiente() && !panelId ? 'La central genera energía. Elegí una planta para defenderla.' : null)),
       palaActiva: usandoPala,
       bloqueado: caido || director.enRecompensa(),
       contemplando: caido,
@@ -775,7 +834,19 @@ function crearPartida(dom, roles, frames, reducido, alDerrota, descubrimientos, 
     },
     derrota: () => combate.derrota(),
     abrirMazo: origen => tarotUI.consultar(origen),
-    cancelarGestos() { gestos.cancelar(); cancelarPala(); },
+    datosVivos(id) {
+      const celda = seleccion.seleccionada();
+      const seleccionada = celda && tablero.ocupante(celda.x, celda.y);
+      const planta = seleccionada?.id === id ? seleccionada : jardin.plantas.find(p => p.id === id && !p.muerta);
+      if (!planta) return null;
+      return {
+        celda: planta.celda,
+        vida: planta.vidaMax,
+        ataque: jardin.ataque(planta),
+        mordida: jardin.multiplicadorMordida(planta),
+      };
+    },
+    cancelarGestos() { gestos.cancelar(); colocacion.cancelar(); cancelarPala(); cursorTeclado = null; },
     seleccion,
     desdePantalla,
     destruir() {
@@ -794,7 +865,7 @@ function crearPartida(dom, roles, frames, reducido, alDerrota, descubrimientos, 
 }
 
 export function montarHerbario(contenedor, opciones = {}) {
-  asegurarVariables();
+  const retirarVariables = asegurarVariables(contenedor);
   const coloresOriginales = leerPaleta(contenedor);
   const acentosOriginales = ['--brand', '--spark'].map(propiedad => [
     propiedad, contenedor.style.getPropertyValue(propiedad), contenedor.style.getPropertyPriority(propiedad),
@@ -810,9 +881,45 @@ export function montarHerbario(contenedor, opciones = {}) {
   const roles = crearRoles(leerPaleta(contenedor));
   const dom = construirDom(contenedor);
   const audio = crearAudio();
+  let ayudaEnMemoria = false;
+  const claveAyuda = 'herbarium-aprendizaje-v1';
+  try { ayudaEnMemoria = localStorage.getItem(claveAyuda) === '1'; } catch {}
+  function guardarAyuda(completa) {
+    ayudaEnMemoria = completa;
+    try {
+      if (completa) localStorage.setItem(claveAyuda, '1');
+      else localStorage.removeItem(claveAyuda);
+    } catch {}
+  }
+  const aprendizaje = opciones.presentarEntrada ? {
+    pendiente: () => !ayudaEnMemoria,
+    completar() { if (!ayudaEnMemoria) guardarAyuda(true); },
+    reiniciar: () => guardarAyuda(false),
+  } : null;
+  const entrada = document.createElement('dialog');
+  entrada.className = 'herbario-entrada';
+  entrada.setAttribute('aria-label', 'Herbarium');
+  entrada.innerHTML = '<h1></h1><button type="button" class="derrota-boton" autofocus></button>';
+  const comenzar = entrada.querySelector('button');
+  const tituloEntrada = crearRotulo(entrada.querySelector('h1'), 'Herbarium', { escala: 3, centro: true });
+  const rotuloEntrada = crearRotulo(comenzar, 'Comenzar', { escala: 2, cursor: true });
+  if (opciones.presentarEntrada) {
+    contenedor.append(entrada);
+    entrada.showModal();
+    contenedor.classList.add('herbario-esperando');
+  }
+  entrada.addEventListener('cancel', evento => evento.preventDefault());
+  comenzar.addEventListener('click', evento => {
+    if (evento.isTrusted && !document.hidden) audio.activar();
+    entrada.close();
+    contenedor.classList.remove('herbario-esperando');
+    ajustar();
+    dom.canvas.focus({ preventScroll: true });
+    iniciar();
+  });
   const gestosAudio = new AbortController();
   function despertarAudio(evento) {
-    if (evento.isTrusted && !document.hidden) audio.activar();
+    if (!entrada.open && evento.isTrusted && !document.hidden) audio.activar();
   }
   for (const tipo of ['pointerdown', 'pointerup', 'keydown', 'click']) {
     contenedor.addEventListener(tipo, despertarAudio, { capture: true, signal: gestosAudio.signal });
@@ -876,12 +983,14 @@ export function montarHerbario(contenedor, opciones = {}) {
       contenedor.classList.remove('herbario-en-pausa');
       iniciar();
     },
+    aprendizaje,
+    datosVivos: id => partida.datosVivos(id),
     alReiniciar: reiniciar,
   });
 
   function iniciarPartida() {
     partida = crearPartida(dom, roles, frames, reducido, datos => derrota.mostrar(datos), descubrimientos,
-      camara, proyectarTablero, () => !document.hidden && !pausa.abierta(), audio, opciones);
+      camara, proyectarTablero, () => !entrada.open && !document.hidden && !pausa.abierta(), audio, { ...opciones, aprendizaje });
   }
 
   function reiniciar() {
@@ -892,6 +1001,7 @@ export function montarHerbario(contenedor, opciones = {}) {
     derrota.ocultar();
     iniciarPartida();
     ajustar();
+    dom.canvas.focus({ preventScroll: true });
   }
 
   function bucle(ahora) {
@@ -904,7 +1014,7 @@ export function montarHerbario(contenedor, opciones = {}) {
   }
 
   function iniciar() {
-    if (raf || document.hidden || pausa.abierta()) return;
+    if (raf || entrada.open || document.hidden || pausa.abierta()) return;
     ultimo = performance.now();
     reloj.cortar();
     raf = requestAnimationFrame(bucle);
@@ -917,6 +1027,10 @@ export function montarHerbario(contenedor, opciones = {}) {
 
   function ajustar() {
     const dpr = window.devicePixelRatio || 1;
+    if (entrada.open) {
+      tituloEntrada.actualizar();
+      rotuloEntrada.actualizar();
+    }
     rotuloCentro.actualizar();
     rotuloPausa.actualizar();
     partida.ajustarCatalogo();
@@ -996,6 +1110,7 @@ export function montarHerbario(contenedor, opciones = {}) {
       audio.destruir();
       pausa.destruir();
       partida.destruir();
+      derrota.destruir();
       partida = null;
       observador.disconnect();
       window.removeEventListener('resize', alCambiarVentana);
@@ -1003,8 +1118,9 @@ export function montarHerbario(contenedor, opciones = {}) {
       consultaDpr.removeEventListener('change', observarDpr);
       document.removeEventListener('visibilitychange', alVisibilidad);
       contenedor.replaceChildren();
-      contenedor.classList.remove('herbario', 'herbario-en-pausa');
+      contenedor.classList.remove('herbario', 'herbario-en-pausa', 'herbario-esperando');
       vestirPaleta('original');
+      retirarVariables();
     },
   };
 }

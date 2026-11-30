@@ -10,18 +10,24 @@ import { PALETAS, rgb } from './paleta.js';
 
 const numero = new Intl.NumberFormat('es-AR', { maximumFractionDigits: 3 });
 
-function datosDe(tipo, grupo) {
-  const datos = [['Vida', tipo.vida]];
+function datosDe(tipo, grupo, vivos) {
+  const datos = vivos ? [
+    ['Ejemplar', `(${vivos.celda.x}, ${vivos.celda.y})`],
+    ['Vida máxima', numero.format(vivos.vida)],
+  ] : [['Vida base', tipo.vida]];
   if (grupo === 'enemigos') {
     datos.push(['Velocidad', `${numero.format(tipo.velocidad)} casillas/s`],
       ['Daño por mordida', tipo.dano], ['Intervalo', `${numero.format(tipo.intervalo)} s`]);
   } else {
-    const ataque = tipo.ataque ?? tipo.area;
+    const ataque = vivos?.ataque ?? tipo.ataque ?? tipo.area;
     if (tipo.comprable) datos.push(['Coste base', `${tipo.coste} de energía`]);
     if (tipo.id === 'central') datos.push(['Generación', `${numero.format(ENERGIA.porSegundo)} de energía/s`]);
-    if (ataque) datos.push([tipo.area ? 'Daño en área' : 'Daño por disparo', ataque.dano],
+    if (ataque) datos.push([tipo.area ? 'Daño en área' : 'Daño por disparo', numero.format(ataque.dano)],
       ['Alcance', `${numero.format(ataque.alcance)} casillas`],
       ['Intervalo', `${numero.format(ataque.intervalo)} s`]);
+    if (vivos && vivos.mordida !== 1) {
+      datos.push(['Daño recibido por mordida', `${numero.format(vivos.mordida * 100)} % del habitual`]);
+    }
     if (tipo.reflejo) datos.push(['Daño reflejado', tipo.reflejo],
       ['Radio de atracción', `${numero.format(tipo.atraccion)} casillas`]);
     if (tipo.ralentiza) datos.push(['Reducción de velocidad', `${numero.format(tipo.ralentiza.reduccion * 100)} %`],
@@ -78,7 +84,7 @@ function retrato(tipo, frames, roles, grande) {
   };
 }
 
-export function crearPausa({ contenedor, boton, frames, roles, reducido, descubrimientos, alAbrir, alCerrar, alReiniciar, caido, paletaActiva, alElegirPaleta, coloresOriginales, audio, alCambiarVista }) {
+export function crearPausa({ contenedor, boton, frames, roles, reducido, descubrimientos, alAbrir, alCerrar, alReiniciar, caido, paletaActiva, alElegirPaleta, coloresOriginales, audio, alCambiarVista, aprendizaje, datosVivos }) {
   const dialogo = document.createElement('dialog');
   dialogo.className = 'pausa-dialogo';
   dialogo.style.setProperty('--casilla', `${TABLERO.celda}px`);
@@ -91,6 +97,7 @@ export function crearPausa({ contenedor, boton, frames, roles, reducido, descubr
         <button type="button" data-accion="catalogo">Catálogo</button>
         <button type="button" data-accion="paleta">Paleta de colores</button>
         <button type="button" data-accion="sonido">Sonido</button>
+        <button type="button" data-accion="ayuda">Cómo jugar</button>
         <button type="button" data-accion="confirmar">Reiniciar</button>
       </div>
     </section>
@@ -107,6 +114,21 @@ export function crearPausa({ contenedor, boton, frames, roles, reducido, descubr
         <button type="button" data-accion="volver">Volver</button>
       </header>
       <button type="button" data-audio-activo aria-label="Audio"></button>
+    </section>
+    <section data-vista="ayuda" hidden>
+      <header class="registro-cabecera">
+        <h2>Cómo jugar</h2>
+        <button type="button" data-accion="volver">Volver</button>
+      </header>
+      <p>Cuidá la central. Su energía permite cultivar junto a plantas vivas.</p>
+      <p>Elegí una planta y marcá una casilla libre. En táctil, tocá dos veces.</p>
+      <p>Flechas y Enter para elegir y actuar. Escape cancela.</p>
+      <p>Arrastrá para mover la vista. Zoom con rueda, dos dedos o + y −.</p>
+      <p>La pala retira plantas. Cada invasión superada puede darte energía o un arcano.</p>
+      <div class="pausa-acciones">
+        <button type="button" data-accion="omitir-ayuda">Omitir indicación</button>
+        <button type="button" data-accion="reiniciar-ayuda">Reactivar indicación</button>
+      </div>
     </section>
     <section data-vista="confirmar" hidden>
       <h2>¿Reiniciar la partida?</h2>
@@ -131,6 +153,8 @@ export function crearPausa({ contenedor, boton, frames, roles, reducido, descubr
         <article class="registro-ficha"></article>
       </div>
     </section>`;
+  dialogo.querySelector('[data-accion="omitir-ayuda"]').hidden = !aprendizaje;
+  dialogo.querySelector('[data-accion="reiniciar-ayuda"]').hidden = !aprendizaje;
   const listaPaletas = dialogo.querySelector('.paletas');
   for (const [id, paleta] of Object.entries(PALETAS)) {
     const opcion = document.createElement('button');
@@ -254,7 +278,7 @@ export function crearPausa({ contenedor, boton, frames, roles, reducido, descubr
     const descripcion = document.createElement('p');
     descripcion.textContent = tipo.descripcion;
     const datos = document.createElement('dl');
-    for (const [nombre, valor] of datosDe(tipo, grupo)) {
+    for (const [nombre, valor] of datosDe(tipo, grupo, grupo === 'plantas' ? datosVivos?.(tipo.id) : null)) {
       const etiqueta = document.createElement('dt');
       const dato = document.createElement('dd');
       etiqueta.textContent = nombre;
@@ -358,6 +382,9 @@ export function crearPausa({ contenedor, boton, frames, roles, reducido, descubr
       marcarPaleta();
       mostrar('paleta', '[data-paleta][aria-pressed="true"]');
     },
+    ayuda: () => mostrar('ayuda', '[data-vista="ayuda"] [data-accion="volver"]'),
+    'omitir-ayuda'() { aprendizaje?.completar(); cerrar(); },
+    'reiniciar-ayuda'() { aprendizaje?.reiniciar(); cerrar(); },
     sonido: () => mostrar('sonido', '[data-audio-activo]'),
     confirmar: () => mostrar('confirmar', '[data-vista="confirmar"] [data-accion="volver"]'),
     volver,

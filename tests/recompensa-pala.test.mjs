@@ -27,6 +27,13 @@ test('la ruleta es reproducible, evita vacíos consecutivos y garantiza tarot de
   }
 });
 
+test('la garantía de dos cierres solo se aplica al primer tarot', () => {
+  const config = { ...RECOMPENSAS, pesos: { energia: 100, tarot: 0, vacia: 0 } };
+  const bolsa = crearRecompensas(127, config);
+  const tipos = Array.from({ length: 6 }, (_, i) => bolsa.sortear(i + 1).tipo);
+  assert.deepEqual(tipos, ['energia', 'tarot', 'energia', 'energia', 'energia', 'tarot']);
+});
+
 test('tarot espera la resolución externa aunque se repita la confirmación', () => {
   const tablero = crearTablero();
   const director = crearDirector({ tablero, aleatorio: crearAleatorio(5),

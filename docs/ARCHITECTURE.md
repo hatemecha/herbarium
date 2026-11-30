@@ -112,7 +112,7 @@ Pointer Events. `gestos.js` captura el puntero y distingue toque, pellizco, desp
 
 ## Paleta en caliente
 
-Los fotogramas se rasterizan una vez en `montarHerbario`, con la paleta de ese momento. Reiniciar la partida reutiliza esos canvas. Cambiar las variables CSS después no recolorea nada hasta volver a montar el juego. Hoy la página no ofrece ese cambio.
+Los fotogramas se rasterizan una vez en `montarHerbario`, con la paleta de ese momento. Reiniciar la partida reutiliza esos canvas. Cambiar las variables CSS después no recolorea nada hasta volver a montar el juego. El menú de paleta reconstruye los fotogramas de las especies y actualiza los roles sin reiniciar la simulación.
 
 ## Pruebas
 
@@ -154,7 +154,7 @@ Mecánica nueva: regla en el módulo que ya posee ese estado (`jardin`, `combate
 
 ## Integración futura en nicotinalex-web
 
-La web es Astro y ya define las mismas variables de color. `asegurarVariables` no las pisa. El juego puede montarse llamando a `montarHerbario(elemento)` sin bundler, sirviendo `src/`, `styles.css` y `assets/fonts/`.
+La web es Astro y ya define las mismas variables de color. `asegurarVariables` no las pisa. El juego puede montarse llamando a `montarHerbario(elemento)` sin bundler, sirviendo `src/`, `styles.css` y `assets/fonts/`. El anfitrión puede pasar `{ presentarEntrada: true }`, como hace `src/main.js`. En ese modo, la partida se siembra para dibujar la entrada y el reloj espera el botón «Comenzar». La ayuda persiste solo un indicador local. El CSS de página requiere `.herbario-pagina` y el CSS del montaje usa `.herbario` y sus componentes.
 
 Choques a resolver cuando toque, no antes:
 

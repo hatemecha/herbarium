@@ -1,6 +1,6 @@
 {
   "name": "herbarium",
-  "version": "0.1.0",
+  "version": "1.0.0-rc.1",
   "private": true,
   "type": "module",
   "description": "Defensa de un jardín que crece en la oscuridad. Partida continua con oleadas procedurales.",

@@ -20,11 +20,11 @@ Ninguna etapa está aceptada formalmente por el propietario en esta consolidaci�
 | 8.3 | Consolidación estratégica y beta jugable | Implementada en el juego principal y medida con 100 semillas por política. Ver [ETAPA_083.md](ETAPA_083.md). |
 | 9 | Tarot, decisiones y evolución del jardín | 120 preguntas, 22 arcanos en ambas orientaciones, mazo, catálogo, derrota y contemplación. Ver [configuración beta](tarot/BETA.md). |
 | 10 | Identidad sonora, música adaptativa y diseño de audio | Ver la implementación y su evidencia en [AUDIO.md](AUDIO.md). |
-| 11 | Balance de una partida completa | No empezada. Los números actuales son provisionales. |
-| 12 | Detalle artístico | No empezada. |
-| 13 | Integración en la web personal | No empezada. Notas en [ARCHITECTURE.md](ARCHITECTURE.md). |
+| 11 | Experiencia y aprendizaje | Entrada, ayuda contextual, controles de teclado y contemplación. |
+| 12 | Balance de una partida completa | Garantía inicial de tarot y validación de políticas. |
+| 13 | Pulido y preparación de entrega | Ver [informe RC1](RELEASE_CANDIDATE.md) para el alcance verificado y la integración futura. |
 
-Queda pendiente una partida completa de la beta con jugadores en escritorio y teléfono.
+Quedan pendientes las sesiones con jugadores en escritorio y teléfono. Las notas por etapa que siguen son históricas.
 
 ## Etapa 05: lo hecho y lo verificado
 
@@ -57,4 +57,4 @@ Queda pendiente una partida completa de la beta con jugadores en escritorio y te
 
 ## Fuera de alcance hasta nuevo pedido
 
-Sonido, guardado de partida, progresión de poder entre partidas, monetización e integración en `nicotinalex-web`.
+Guardado de partida, progresión de poder entre partidas, monetización e integración en `nicotinalex-web`.

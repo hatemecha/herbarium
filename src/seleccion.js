@@ -23,8 +23,7 @@ export function crearSeleccion({ tablero, canvas, celdaDe, alPulsarCelda }) {
     if (punteroFino(e)) marcas.sobrevuelo.activa = false;
   };
 
-  const alPulsar = (e) => {
-    const celda = celdaDe(e);
+  const pulsarCelda = (celda) => {
     if (celda && tablero.ocupante(celda.x, celda.y)) fijar(marcas.seleccion, celda);
     else marcas.seleccion.activa = false;
     if (celda) alPulsarCelda?.(celda);
@@ -39,7 +38,8 @@ export function crearSeleccion({ tablero, canvas, celdaDe, alPulsarCelda }) {
   document.addEventListener('pointerdown', alPulsarFuera);
 
   return {
-    pulsar: alPulsar,
+    pulsar: e => pulsarCelda(celdaDe(e)),
+    pulsarCelda,
     mover: alMover,
     limpiarSobrevuelo() {
       marcas.sobrevuelo.activa = false;

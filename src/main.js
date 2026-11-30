@@ -1,3 +1,3 @@
 import { montarHerbario } from './juego.js';
 
-montarHerbario(document.getElementById('herbario'));
+montarHerbario(document.getElementById('herbario'), { presentarEntrada: true });

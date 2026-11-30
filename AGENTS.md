@@ -9,6 +9,7 @@ Leer este archivo antes de tocar el proyecto. El detalle vive en `docs/` y se co
 - [docs/AUDIO.md](docs/AUDIO.md) — identidad sonora, arquitectura y verificación
 - [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) — módulos, ciclo de juego y cómo añadir contenido
 - [docs/BALANCE.md](docs/BALANCE.md) — lectura de los valores de `src/config.js`
+- [docs/RELEASE_CANDIDATE.md](docs/RELEASE_CANDIDATE.md) — estado y evidencia de la candidata
 - [docs/ROADMAP.md](docs/ROADMAP.md) — etapas y problemas conocidos
 
 La hoja de ruta no autoriza implementar etapas futuras.

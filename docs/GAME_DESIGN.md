@@ -23,26 +23,27 @@ Implementado:
 
 1. Hay una planta central en el origen del jardín. Genera energía e ilumina.
 2. Con esa energía se compran las cuatro plantas del catálogo. El coste sube con las plantas vivas de ese mismo tipo.
-3. Solo se planta en una casilla libre, en terreno descubierto, vecina en alguna de las ocho direcciones a una planta ya viva, y si la energía alcanza. Vale en la preparación y en el combate. La superficie inicial mide 9×9. Al plantar en el borde se descubren las regiones vecinas tocadas por las ocho adyacencias de la casilla. Las regiones descubiertas persisten si sus plantas desaparecen.
-4. El jardín crece desde las plantas existentes. La central no se compra ni se duplica.
-5. Tras 20 s de preparación entra la primera invasión procedural. Cualquier lado puede recibir enemigos durante el combate y las concentraciones cambian mientras avanza.
-6. La cerbatana dispara sola al enemigo más cercano dentro de su alcance circular. El espino atrae insectos y devuelve 2 de daño a quien lo muerde.
-7. Si la central muere, la partida se detiene: no sube energía, no se compra y no se combate. Las animaciones pendientes terminan y, al apagarse la central, aparece el aviso «el jardín cayó».
+3. En el juego independiente, «Comenzar» pone en marcha el reloj. La indicación inicial se retira con la primera compra y se puede omitir o reactivar en Pausa → Cómo jugar.
+4. Solo se planta en una casilla libre, en terreno descubierto, vecina en alguna de las ocho direcciones a una planta ya viva, y si la energía alcanza. Vale en la preparación y en el combate. La superficie inicial mide 9×9. Al plantar en el borde se descubren las regiones vecinas tocadas por las ocho adyacencias de la casilla. Las regiones descubiertas persisten si sus plantas desaparecen.
+5. El jardín crece desde las plantas existentes. La central no se compra ni se duplica.
+6. Tras 20 s de preparación entra la primera invasión procedural. Cualquier lado puede recibir enemigos durante el combate y las concentraciones cambian mientras avanza.
+7. La cerbatana dispara sola al enemigo más cercano dentro de su alcance circular. El espino atrae insectos y devuelve 2 de daño a quien lo muerde.
+8. Si la central muere, la partida se detiene: no sube energía, no se compra y no se combate. Las animaciones pendientes terminan y, al apagarse la central, aparece el resumen «Cayó la planta central».
 
-Cuando termina el combate y no quedan enemigos vivos, aparece la recompensa. Durante su presentación se detienen el combate, la energía y las compras. Se puede adelantar la revelación con «Ver resultado». La energía y el cierre sin bonificación dan paso automáticamente a la preparación de 17 s al terminar la presentación. Si sale tarot, la preparación empieza al volver al jardín desde el arcano.
+Cuando termina el combate y no quedan enemigos vivos, aparece la recompensa. Durante su presentación se detienen el combate, la energía y las compras. Se puede adelantar la revelación con «Ver resultado». La energía y el cierre sin bonificación dan paso automáticamente a la preparación de 17 s al terminar la presentación. Si sale tarot, la preparación empieza al volver al jardín desde el arcano. El primero está garantizado al segundo cierre y los siguientes dentro de cuatro cierres. El resumen de derrota permite contemplar el jardín congelado y volver a las cifras.
 
 ## Condiciones
 
 | Situación | Estado |
 | --- | --- |
 | Derrota | La planta central queda con vida ≤ 0. `src/combate.js` lo expone como `derrota()`. Desde ese paso el combate no dispara, no muerde y no mueve, y los proyectiles en vuelo desaparecen. |
-| Final visual | Al terminar la marchitez de la central (1,2 s), `src/derrota.js` muestra el aviso con un fundido de 1,8 s. La luz de la central baja con su opacidad: halo y ambiente se apagan de forma continua. |
+| Final visual | Al terminar la marchitez de la central (1,2 s), `src/derrota.js` muestra el resumen con un fundido por pasos de 1,2 s. La luz de la central baja con su opacidad: halo y ambiente se apagan de forma continua. |
 | Victoria | No existe. La partida sigue hasta que cae la central. No se promete que toda oleada sea superable. |
 | Pausa | El botón abre un menú para reanudar, reiniciar con confirmación o consultar el catálogo. Ocultar la pestaña también detiene el reloj. Al volver, el acumulador arranca de cero y la pausa manual sigue activa si el menú está abierto. |
 | Catálogo de especies | La planta central y las cartas disponibles se registran al comenzar. Los enemigos se registran al entrar al tablero. Los descubrimientos se conservan en el navegador entre partidas. |
 | Reinicio | Derriba la partida y crea otra: energía a 0, solo la central, sin el escarabajo anterior. Probado en dos rondas seguidas: los tiempos de aparición coinciden y la energía vuelve a 0. |
 
-La derrota no congela la escena: se apaga. Las plantas que siguen en pie no se marchitan; el escarabajo vivo queda en su último cuadro. Ver la pendiente en [ROADMAP.md](ROADMAP.md).
+Tras apagarse la central, el jardín queda congelado. Las plantas supervivientes siguen en pie y los insectos vivos quedan en su último cuadro. La contemplación permite mover la cámara y volver al resumen.
 
 ## Planta central
 
@@ -50,9 +51,9 @@ Implementado. No es comprable. Ocupa la casilla `(0, 0)`. Vida 30. No ataca. Su 
 
 ## Economía
 
-Implementado y experimental. La energía empieza en 0 y sube 1 por segundo en preparación y en combate. El indicador muestra el entero. El coste de cada compra es `costeBase + 2t + 6t(t − 1)`, con `t = floor(vivasDelMismoTipo / 4)`. Lo desactiva `ECONOMIA.creciente` en `src/config.js`. La tarjeta, la validación y el descuento leen esa misma función.
+La energía empieza en 0 y su generación base es de 1 por segundo durante las ventanas activas. El indicador muestra el entero. El coste de cada compra es `costeBase + 2t + 6t(t − 1)`, con `t = floor(vivasDelMismoTipo / 4)`. Lo desactiva `ECONOMIA.creciente` en `src/config.js`. La tarjeta, la validación y el descuento leen esa misma función.
 
-La energía pasiva se suspende durante los premios y tras la ventana nominal de apariciones más 24 s de combate. La pala devuelve la mitad redondeada hacia abajo del coste pagado, sin depender del precio de catálogo ni de la vida restante. La recompensa de energía se aplica una vez por invasión. La Estrella puede recuperar una fracción de la vida faltante al cerrar una invasión. El resto del combate sigue sin regeneración ni recompensa por matar. El detalle está en [ETAPA_084.md](ETAPA_084.md).
+La energía pasiva se suspende durante los premios y tras la ventana nominal de apariciones más 24 s de combate. La pala devuelve la mitad redondeada hacia abajo del coste pagado, antes de aplicar Justicia. El cálculo usa el precio de compra y la configuración vigente no lo multiplica por la vida restante. La recompensa de energía se aplica una vez por invasión. La Estrella puede recuperar una fracción de la vida faltante al cerrar una invasión. El resto del combate sigue sin regeneración ni recompensa por matar. El detalle está en [ETAPA_084.md](ETAPA_084.md).
 
 ## Plantas, catálogo y expansión
 
@@ -64,6 +65,7 @@ La colocación (`src/colocacion.js`, `src/jardin.js`):
 - Volver a pulsarla, pulsar fuera del tablero y del catálogo, o Escape, cancela.
 - El clic en una casilla válida confirma. Con dedo, el primer toque muestra la posición y el alcance y el segundo en esa casilla confirma.
 - Arrastrar una carta y soltarla sobre una casilla válida confirma la plantación en un solo gesto. Un gesto cancelado no consume energía.
+- Con el tablero enfocado, las flechas eligen una casilla, Enter actúa y Escape cancela.
 - La rueda, el pellizco y las teclas `+` y `−` amplían el tablero. Arrastrá el campo a cualquier escala para desplazarte. `0` y el botón Centrar restauran la vista inicial.
 - Una casilla inválida no gasta nada.
 - En modo colocación se marcan las casillas válidas y, con puntero fino, se previsualiza el sprite.

@@ -98,7 +98,7 @@ export function simularPartida({ semilla, estrategia, horizonte = 20 * 60, cada 
             carta = { ...obtenida, invertida: ajustes.invertirTarot, nivel };
           }
           if (!ajustes.omitirEfectos?.includes(carta.id)) jardin.adquirirArcano(carta);
-          arcanos.push({ pregunta: vista.id, ...carta });
+          arcanos.push({ pregunta: vista.id, ...carta, tiempoActivo: combate.tiempo(), oleada: director.vista().numero });
           tarot.cerrar(vista);
           director.finalizarTarot(premio);
         }

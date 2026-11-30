@@ -10,6 +10,7 @@ export function crearJardin({ tablero, estado, catalogo, frames, alPlantar, alRe
   const plantas = [];
   const rearme = new Map();
   let central = null;
+  let fronteraCultivo;
   const renacimientos = new Map();
   efectos?.situar(tablero.centro);
 
@@ -74,6 +75,7 @@ export function crearJardin({ tablero, estado, catalogo, frames, alPlantar, alRe
     planta.costePagado = costePagado;
     planta.enfriamiento = Math.max(0, (rearme.get(clave(celda)) ?? 0) - (estado.tiempo ?? 0));
     plantas.push(planta);
+    fronteraCultivo = undefined;
     actualizarVecindad(celda);
     if (retorno) {
       planta.renacida = true;
@@ -91,6 +93,21 @@ export function crearJardin({ tablero, estado, catalogo, frames, alPlantar, alRe
     if (!planta || planta === central || planta.muerta) return null;
     const salud = pala.proporcionalVida ? Math.max(0, Math.min(1, planta.vida / planta.vidaMax)) : 1;
     return Math.floor(planta.costePagado * Math.max(0, Math.min(1, efectos?.reembolso(pala.reembolso) ?? pala.reembolso)) * salud);
+  }
+
+  function calcularFrontera() {
+    const lista = new Map();
+    for (const planta of plantas) {
+      if (planta.muerta) continue;
+      for (let dy = -1; dy <= 1; dy++) {
+        for (let dx = -1; dx <= 1; dx++) {
+          const x = planta.celda.x + dx;
+          const y = planta.celda.y + dy;
+          if (tablero.contiene(x, y) && !tablero.ocupante(x, y)) lista.set(claveCelda(x, y), { x, y });
+        }
+      }
+    }
+    return [...lista.values()].sort((a, b) => a.y - b.y || a.x - b.x);
   }
 
   return {
@@ -129,6 +146,7 @@ export function crearJardin({ tablero, estado, catalogo, frames, alPlantar, alRe
       const planta = tablero.ocupante(celda.x, celda.y);
       planta.muerta = true;
       tablero.liberar(celda.x, celda.y);
+      fronteraCultivo = undefined;
       plantas.splice(plantas.indexOf(planta), 1);
       actualizarVecindad(celda);
       rearme.set(clave(celda), (estado.tiempo ?? 0) + (efectos?.rearmePala(pala.rearme) ?? pala.rearme));
@@ -150,24 +168,16 @@ export function crearJardin({ tablero, estado, catalogo, frames, alPlantar, alRe
       if (!catalogo[id]?.comprable || central?.muerta || !permitido()) return [];
       const base = costeDe(catalogo[id], vivasDe(id), economia);
       if (!efectos?.hayReposiciones() && estado.energia < precio(base)) return [];
-      const lista = new Map();
-      for (const planta of plantas) {
-        if (planta.muerta) continue;
-        for (let dy = -1; dy <= 1; dy++) {
-          for (let dx = -1; dx <= 1; dx++) {
-            const x = planta.celda.x + dx;
-            const y = planta.celda.y + dy;
-            if (tablero.contiene(x, y) && !tablero.ocupante(x, y)) lista.set(claveCelda(x, y), { x, y });
-          }
-        }
-      }
-      return [...lista.values()].filter(celda => estado.energia >= precio(base, celda, id)).sort((a, b) => a.y - b.y || a.x - b.x);
+      return (fronteraCultivo ??= calcularFrontera())
+        .filter(celda => estado.energia >= precio(base, celda, id))
+        .map(({ x, y }) => ({ x, y }));
     },
     destruir(planta, porEnemigo = false) {
       if (planta.muerta) return;
       planta.muerta = true;
       planta.tiempoMuerte = 0;
       tablero.liberar(planta.celda.x, planta.celda.y);
+      fronteraCultivo = undefined;
       if (porEnemigo) {
         efectos?.perdida(planta);
         const renacer = planta.tipo.comprable && !planta.renacida && efectos?.renacer();

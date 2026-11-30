@@ -59,7 +59,7 @@ export const PLANTAS = {
     id: 'espino',
     nombre: 'Espino',
     funcion: 'Atracción',
-    descripcion: 'Atrae insectos y refleja el daño.',
+    descripcion: 'Desvía insectos cercanos y devuelve daño al recibir mordidas.',
     comprable: true,
     coste: BALANCE.espino.coste,
     vida: BALANCE.espino.vida,

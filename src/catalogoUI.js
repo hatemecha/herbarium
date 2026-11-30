@@ -172,9 +172,9 @@ export function crearCatalogoUI({ contenedor, tipos, animadores, roles, alElegir
     });
     boton.addEventListener('focus', () => alConsultar(tipo.id));
     boton.addEventListener('blur', () => alConsultar(null));
-    boton.addEventListener('click', () => {
+    boton.addEventListener('click', (evento) => {
       if (!carta.alcanzable) carta.faltaHasta = carta.ultimoT + FEEDBACK.gesto;
-      alElegir(tipo.id);
+      alElegir(tipo.id, evento.detail === 0);
     });
     raiz.append(boton);
     return carta;
@@ -184,9 +184,9 @@ export function crearCatalogoUI({ contenedor, tipos, animadores, roles, alElegir
   const { boton: mazo, lienzo: lienzoMazo } = crearHerramienta('tarot-mazo', 'Mazo');
   mazo.setAttribute('aria-haspopup', 'dialog');
   pala.setAttribute('aria-pressed', 'false');
-  pala.addEventListener('click', () => {
+  pala.addEventListener('click', (evento) => {
     if (pala.disabled) return;
-    alPala();
+    alPala(evento.detail === 0);
   });
   const dibujoHerramienta = superficie(ANCHO_HERRAMIENTA, ALTO_HERRAMIENTA);
   const ctx = dibujoHerramienta.getContext('2d');

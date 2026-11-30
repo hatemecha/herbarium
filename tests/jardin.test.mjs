@@ -82,6 +82,22 @@ test('la expansión es sucesiva y se calcula desde las plantas existentes', () =
   assert.ok(tablero.ocupante(7, 5));
 });
 
+test('las candidatas actualizan la frontera al retirar y siguen el saldo', () => {
+  const { jardin, estado } = nuevoJardin();
+  const planta = { x: 6, y: 5 };
+  const borde = { x: 7, y: 5 };
+  const contieneBorde = () => jardin.candidatas('cerbatana').some(({ x, y }) => x === borde.x && y === borde.y);
+  assert.equal(contieneBorde(), false);
+  jardin.plantar('cerbatana', planta);
+  assert.equal(contieneBorde(), true);
+  estado.energia = 1;
+  assert.equal(contieneBorde(), false);
+  estado.energia = 100;
+  assert.equal(contieneBorde(), true);
+  assert.ok(jardin.retirar(planta));
+  assert.equal(contieneBorde(), false);
+});
+
 test('el precio de una especie acelera al llenar varios tramos', () => {
   const tipo = PLANTAS.cerbatana;
   assert.equal(costeDe(tipo, 4), 12);

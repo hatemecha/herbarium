@@ -193,3 +193,7 @@ La [corrida extendida](simulacion-etapa07-extendida.json) repitió las 100 semil
 ## Tarot de beta
 
 La [validación de la baraja completa](tarot/BETA.md) registra producción, ablaciones y estrés. La amenaza del director y los pesos de recompensa conservan sus valores. Los parámetros del tarot están en `TAROT_ARCANOS` de `src/config.js`.
+
+## Configuración candidata
+
+La garantía de tarot actúa a los dos cierres para el primer hallazgo y a los cuatro para los siguientes. `src/config.js` reúne los límites y conserva los pesos 50/30/20 y la protección contra dos premios vacíos consecutivos. La tabla y el procedimiento para repetir la comparación están en [RELEASE_CANDIDATE.md](RELEASE_CANDIDATE.md). Los cortes anteriores son registros históricos.

@@ -33,7 +33,7 @@ export function principal({ t, estado, jardin, aleatorio }) {
   return { id, x: celda.x, y: celda.y };
 }
 
-function politica(ids, reactiva = false, compacta = false) {
+function politica(ids, reactiva = false, compacta = false, avanzada = false) {
   return ({ jardin, tablero, estado, enemigos = [] }) => {
     const vivas = jardin.plantas.filter((planta) => !planta.muerta);
     const ofensivas = vivas.filter((planta) => planta.tipo.ataque || planta.tipo.area);
@@ -78,6 +78,11 @@ function politica(ids, reactiva = false, compacta = false) {
             }
           }
         }
+        // La salida en puestos conserva un núcleo y extiende el alcance con apoyo mutuo.
+        if (avanzada && tiradoras >= 5 && apoyo >= 2 && ofensivas.some(planta => dist(planta.celda) <= 2)) {
+          const distancia = dist(celda);
+          if (distancia >= 3 && distancia <= 6) valor += (distancia - 2) * .85;
+        }
         const puntos = (compacta ? valor * 0.25 - dist(celda) * 2 : valor) - cantidad * 0.8 - costeLocal * 0.035;
         if (puntos > maximo) {
           maximo = puntos;
@@ -111,6 +116,7 @@ const ahorrar = (ctx) => ctx.enemigos.some((e) => !e.muerto) || ctx.estado.energ
 
 export const ESTRATEGIAS = {
   ahorrar,
+  avanzada: politica(todas, true, false, true),
   compacta: politica(todas, true, true),
   compactaMonocultivo: politica(['cerbatana'], true, true),
   soloEspinos: politica(['espino']),

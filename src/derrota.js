@@ -22,7 +22,7 @@ export function crearDerrota(escenario, alReiniciar, alMazo) {
     return { nodo, rotulo };
   }
 
-  const titulo = elemento(raiz, 'h2', 'El jardín cayó', 2.5);
+  const titulo = elemento(raiz, 'h2', 'Cayó la planta central', 2.5);
   titulo.nodo.tabIndex = -1;
   const duracion = elemento(raiz, 'p', '', 3.5, 'derrota-tiempo');
   const tiempoActivo = elemento(raiz, 'p', 'Tiempo de juego', 1.5);
@@ -43,6 +43,27 @@ export function crearDerrota(escenario, alReiniciar, alMazo) {
   }
   accion('Volver a jugar', alReiniciar, true);
   const mazo = accion('Mazo final', alMazo);
+  const contemplar = accion('Contemplar el jardín', () => {
+    raiz.hidden = true;
+    volver.nodo.hidden = false;
+    tablero.inert = false;
+    volver.rotulo.actualizar();
+    volver.nodo.focus({ preventScroll: true });
+  });
+  const volver = elemento(escenario, 'button', 'Volver al resumen', 1.5, 'derrota-boton derrota-volver');
+  volver.nodo.type = 'button';
+  volver.nodo.hidden = true;
+  volver.nodo.dataset.interfaz = '';
+  volver.nodo.addEventListener('click', () => {
+    abrirResumen();
+    contemplar.focus({ preventScroll: true });
+  });
+  function abrirResumen() {
+    volver.nodo.hidden = true;
+    raiz.hidden = false;
+    tablero.inert = true;
+    ajustar();
+  }
   let tiempo = '';
   let cifras = [];
   const marcos = [];
@@ -70,6 +91,7 @@ export function crearDerrota(escenario, alReiniciar, alMazo) {
   }
 
   function ajustar() {
+    if (!volver.nodo.hidden) volver.rotulo.actualizar();
     if (raiz.hidden) return;
     duracion.rotulo.actualizar(tiempo);
     const visibles = [titulo.rotulo, duracion.rotulo, tiempoActivo.rotulo, ...cifras, ...controles];
@@ -124,12 +146,10 @@ export function crearDerrota(escenario, alReiniciar, alMazo) {
         ]),
       ];
       mazo.hidden = !final.premios.tarot;
-      raiz.hidden = false;
-      tablero.inert = true;
-      ajustar();
+      abrirResumen();
       titulo.nodo.focus({ preventScroll: true });
     },
-    ocultar() { raiz.hidden = true; tablero.inert = false; },
-    destruir() { tablero.inert = false; raiz.remove(); },
+    ocultar() { raiz.hidden = true; volver.nodo.hidden = true; tablero.inert = false; },
+    destruir() { tablero.inert = false; raiz.remove(); volver.nodo.remove(); },
   };
 }

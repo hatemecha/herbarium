@@ -4,7 +4,7 @@ El jardín suena como un lugar nocturno de escala pequeña. Las plantas ocupan p
 
 ## Uso
 
-El sonido se inicia después de un gesto válido. Pausa → Sonido reúne el interruptor general y los volúmenes general, de música y de efectos. Música incluye el ambiente sostenido. Efectos incluye las señales de interfaz y ritual. Los valores iniciales son 65 %, 55 % y 70 %, respectivamente. En `localStorage` se guarda solo el interruptor y esos tres niveles, bajo `herbarium:audio`. La energía, el combate y los sorteos se ejecutan con las mismas reglas.
+En la versión independiente, «Comenzar» sirve como gesto válido para activar Web Audio. El audio espera una interacción confiable del navegador. Pausa → Sonido reúne el interruptor general y los volúmenes general, de música y de efectos. Música incluye el ambiente sostenido. Efectos incluye las señales de interfaz y ritual. Los valores iniciales son 65 %, 55 % y 70 %, respectivamente. En `localStorage` se guarda solo el interruptor y esos tres niveles, bajo `herbarium:audio`. La energía, el combate y los sorteos se ejecutan con las mismas reglas.
 
 Los rótulos y las barras de Sonido se dibujan en la posición de sus controles. El desplazamiento del diálogo los lleva consigo. El control de volumen de cada fila es un rango nativo y anuncia el valor en porcentaje.
 

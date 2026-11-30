@@ -57,12 +57,16 @@ function aRgb(valor) {
   return [(n >> 16) & 255, (n >> 8) & 255, n & 255];
 }
 
-export function asegurarVariables(raiz = document.documentElement) {
+export function asegurarVariables(raiz) {
   const estilo = getComputedStyle(raiz);
-  for (const [nombre, valor] of Object.entries(BASE)) {
-    if (!estilo.getPropertyValue(`--${nombre}`).trim()) raiz.style.setProperty(`--${nombre}`, valor);
-  }
-  if (!estilo.getPropertyValue('--mono').trim()) raiz.style.setProperty('--mono', MONO);
+  const faltantes = Object.entries({ ...BASE, mono: MONO })
+    .filter(([nombre]) => !estilo.getPropertyValue(`--${nombre}`).trim());
+  for (const [nombre, valor] of faltantes) raiz.style.setProperty(`--${nombre}`, valor);
+  return () => {
+    for (const [nombre, valor] of faltantes) {
+      if (raiz.style.getPropertyValue(`--${nombre}`) === valor) raiz.style.removeProperty(`--${nombre}`);
+    }
+  };
 }
 
 export function leerPaleta(raiz = document.documentElement) {

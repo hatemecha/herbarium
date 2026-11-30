@@ -29,15 +29,14 @@ export function crearColocacion({ canvas, jardin, zona, celdaDe, alActivar, alIn
     puntero = confirmacion;
   }
 
-  function alPulsar(e) {
+  function pulsarCelda(celda, confirmar) {
     if (!tipoId) return false;
-    const celda = celdaDe(e);
     if (!celda) return true;
     if (!jardin.colocable(tipoId, celda)) {
       alIntentar?.('invalida', celda);
       return true;
     }
-    if (!punteroFino(e) && (confirmacion?.x !== celda.x || confirmacion?.y !== celda.y)) {
+    if (!confirmar && (confirmacion?.x !== celda.x || confirmacion?.y !== celda.y)) {
       confirmacion = celda;
       puntero = celda;
       alIntentar?.('preview', celda);
@@ -64,7 +63,9 @@ export function crearColocacion({ canvas, jardin, zona, celdaDe, alActivar, alIn
   return {
     activa: () => tipoId !== null,
     cancelar,
-    pulsar: alPulsar,
+    pulsar: e => pulsarCelda(celdaDe(e), punteroFino(e)),
+    pulsarCelda,
+    mostrarCelda(celda) { puntero = celda; },
     mover: alMover,
     salir: alSalir,
     arrastrar(id) {
