@@ -24,7 +24,7 @@ export function cobertura(jardin, tablero) {
     for (const arma of armas) {
       const dx = arma.celda.x + 0.5 - x;
       const dy = arma.celda.y + 0.5 - y;
-      const alcance = (arma.tipo.ataque ?? arma.tipo.area).alcance;
+      const alcance = jardin.alcance(arma.tipo, arma.celda);
       if (dx * dx + dy * dy <= alcance * alcance) {
         cubiertas += 1;
         break;
@@ -38,6 +38,7 @@ export function crearRegistro() {
   const datos = {
     energiaGenerada: 0,
     energiaGastada: 0,
+    energiaConsumida: 0,
     compras: { cerbatana: 0, espino: 0, campanilla: 0, hongo: 0 },
     danoPorPlanta: { cerbatana: 0, espino: 0, hongo: 0 },
     danoAbsorbidoEspino: 0,
@@ -61,6 +62,7 @@ export function crearRegistro() {
     generada(cantidad) {
       datos.energiaGenerada += cantidad;
     },
+    consumida(cantidad) { datos.energiaConsumida += cantidad; },
     gastada(cantidad, id) {
       datos.energiaGastada += cantidad;
       if (datos.compras[id] !== undefined) datos.compras[id] += 1;
@@ -85,6 +87,7 @@ export function crearRegistro() {
           datos.danoPorPlanta.espino += evento.dano;
           datos.danoAplicado += evento.dano;
         }
+        if (evento.tipo === 'impacto-torre') datos.danoAplicado += evento.aplicado;
         if (evento.tipo === 'impacto') {
           if (evento.planta === 'cerbatana') datos.impactosCerbatana += 1;
           if (evento.planta === 'hongo') datos.impactosHongo += 1;

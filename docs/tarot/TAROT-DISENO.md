@@ -1,5 +1,7 @@
 # Herbarium · Tarot — contrato de diseño v1
 
+Las tablas de este documento recogen las hipótesis iniciales. Los [valores activos de beta](MANIFESTACIONES.md) y su [informe de verificación](BETA.md) son la referencia vigente.
+
 Contrato de diseño y calibración. El estado del primer corte se registra en [Etapa 09](ETAPA_09.md). Las 120 preguntas están escritas en `preguntas.json`, con una versión de lectura en `PREGUNTAS.md`. No son una escala psicométrica validada ni pretenden diagnosticar. No usar servicios externos, ni persistir respuestas o perfiles entre partidas. El jardín expresa una interpretación simbólica de las decisiones, no una verdad sobre la persona.
 
 ## 1. Datos, selección y perfil

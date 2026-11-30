@@ -13,6 +13,40 @@ const BASE = {
   spark: '#c2ff3d',
 };
 
+export const PALETAS = {
+  original: { nombre: 'Original' },
+  lunar: { nombre: 'Lunar', brand: '#8eaeff', spark: '#e8bb67' },
+  brezo: { nombre: 'Brezo', brand: '#d694eb', spark: '#83e4bf' },
+};
+
+const CLAVE_PALETA = 'herbarium:paleta';
+export function preferenciaPaleta() {
+  try {
+    const id = localStorage.getItem(CLAVE_PALETA);
+    if (Object.hasOwn(PALETAS, id)) return id;
+  } catch {
+    // El almacenamiento puede estar deshabilitado.
+  }
+  return 'original';
+}
+
+export function aplicarPaleta(contenedor, id) {
+  if (!Object.hasOwn(PALETAS, id)) return;
+  const paleta = PALETAS[id];
+  for (const rol of ['brand', 'spark']) {
+    if (paleta[rol]) contenedor.style.setProperty('--' + rol, paleta[rol]);
+    else contenedor.style.removeProperty('--' + rol);
+  }
+}
+
+export function guardarPaleta(id) {
+  try {
+    localStorage.setItem(CLAVE_PALETA, id);
+  } catch {
+    // La elección sigue aplicada en el montaje actual.
+  }
+}
+
 const MONO = '"Terminus", ui-monospace, "DejaVu Sans Mono", monospace';
 const HEX = /^#([0-9a-f]{6})$/i;
 

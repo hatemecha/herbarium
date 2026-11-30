@@ -189,3 +189,7 @@ Las políticas de protección y área mejoran poco la mediana respecto de solo C
 Las medianas de calibración sirven para seleccionar variantes. La tabla de validación usa semillas distintas.
 
 La [corrida extendida](simulacion-etapa07-extendida.json) repitió las 100 semillas de las políticas especializada y reactiva con horizonte de 30 minutos. Sus medianas fueron 24,5 y 23,5 minutos. Llegaron al nuevo horizonte 2 y 1 partidas, respectivamente. Se reproduce con `node tests/corrida.mjs 10001 100 1800 especializado reactivo`.
+
+## Tarot de beta
+
+La [validación de la baraja completa](tarot/BETA.md) registra producción, ablaciones y estrés. La amenaza del director y los pesos de recompensa conservan sus valores. Los parámetros del tarot están en `TAROT_ARCANOS` de `src/config.js`.

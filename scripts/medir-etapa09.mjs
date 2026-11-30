@@ -1,6 +1,6 @@
 import { ESTRATEGIAS } from '../src/estrategias.js';
 import { simularPartida } from '../src/simular.js';
-import { RECOMPENSAS } from '../src/config.js';
+import { RECOMPENSAS, TAROT_ARCANOS } from '../src/config.js';
 import { percentil } from '../src/metricas.js';
 
 const corridas = Number(process.argv[2] ?? 100);
@@ -9,7 +9,9 @@ const sumar = (datos, clave) => datos.reduce((total, partida) => total + partida
 const min = 60;
 const seleccion = process.argv[4] ?? 'todas';
 const experimental = process.argv[5] === 'orientaciones';
-const estres = process.argv[5] === 'estres';
+const experimento = process.argv[5];
+const completo = experimento === 'estres-completo';
+const estres = completo || experimento === 'estres';
 const horizonte = process.argv[6] === undefined && estres ? 3680 : Number(process.argv[6] ?? 30) * min;
 
 function sintetica(sentido) {
@@ -30,11 +32,36 @@ const politicas = [
   }, sintetica('alternante')],
 ];
 
+// La política elige especie con reglas comunes y adapta dónde la cultiva.
+const geometrias = {
+  expandida: ({ x, y }) => Math.hypot(x, y),
+  ramificada: ({ x, y }) => Math.abs(x) + Math.abs(y) - 2 * Math.min(Math.abs(x), Math.abs(y)),
+};
+for (const [nombre, puntuar] of Object.entries(geometrias)) {
+  if (seleccion !== nombre) continue;
+  politicas.push([nombre, ctx => {
+    const accion = ESTRATEGIAS.reactivo(ctx);
+    if (!accion) return null;
+    const opciones = ctx.jardin.candidatas(accion.id);
+    return opciones.reduce((mejor, celda) => {
+      const merito = lugar => puntuar(lugar) - ctx.jardin.coste(accion.id, lugar) * .25;
+      return merito(celda) > merito(mejor) ? { id: accion.id, ...celda } : mejor;
+    }, accion);
+  }, sintetica('alternante')]);
+}
+if (seleccion === 'ahorro') politicas.push(['ahorro', ESTRATEGIAS.ahorrar]);
+if (seleccion === 'explotadora') politicas.push(['explotadora', ctx => {
+  const retirada = ctx.t > 180 && ctx.jardin.plantas.find(p => p.tipo.comprable && p.costePagado && !p.muerta
+    && ctx.jardin.reembolso(p.celda) >= ctx.jardin.coste(p.id, p.celda) * .7);
+  return retirada ? { retirar: retirada.celda } : ESTRATEGIAS.reactivo(ctx);
+}]);
+
 for (const [politica, estrategia, responderTarot] of politicas) {
   if (seleccion !== 'todas' && seleccion !== politica) continue;
-  const modos = estres ? ['estres'] : experimental ? ['derechas', 'invertidas', 'mezcla'] : ['base', 'mezcla'];
+  const modos = experimento === 'individuales' ? Object.keys(TAROT_ARCANOS).map(id => 'arcano-' + id)
+    : estres ? [experimento] : experimental ? ['derechas', 'invertidas', 'mezcla'] : experimento === 'solo-mazo' ? ['mezcla'] : experimento === 'ablacion' ? ['mezcla', 'sin-economia', 'sin-resistencia', 'sin-posicion'] : ['base', 'ocho', 'mezcla'];
   for (const modo of modos) {
-    const tarot = modo !== 'base';
+    const tarot = modo !== 'base' && !completo;
     const invertirTarot = modo === 'derechas' ? false : modo === 'invertidas' ? true : undefined;
     const partidas = Array.from({ length: corridas }, (_, i) => simularPartida({
       semilla: semillaBase + i,
@@ -44,6 +71,15 @@ for (const [politica, estrategia, responderTarot] of politicas) {
       ajustes: {
         responderTarot: estres ? undefined : responderTarot,
         invertirTarot,
+        omitirEfectos: {
+          'sin-economia': [0, 3, 11, 13, 15],
+          'sin-resistencia': [4, 6, 8, 12, 17, 20],
+          'sin-posicion': [5, 7, 9, 14, 19, 21],
+        }[modo],
+        mazo: modo === 'ocho' ? [1, 3, 4, 9, 13, 14, 15, 17]
+          : modo.startsWith('arcano-') ? [Number(modo.slice(7))] : undefined,
+        arcanosIniciales: completo ? Object.keys(TAROT_ARCANOS).flatMap(id => [false, true]
+          .map(invertida => ({ id: Number(id), invertida, nivel: 10000 }))) : undefined,
         oleadas: estres ? { base: 23, lineal: 14, cuadratica: 1, continuacion: 18 } : undefined,
         recompensas: { ...RECOMPENSAS, tarot, limiteTarot: estres ? 1 : RECOMPENSAS.limiteTarot },
       },
@@ -52,6 +88,8 @@ for (const [politica, estrategia, responderTarot] of politicas) {
     const mediana = percentil(partidas.map(p => p.tiempoActivo), .5);
     console.log(JSON.stringify({
       politica, modo, horizonte, corridas, semillaBase, mediana,
+      p10Activo: percentil(partidas.map(p => p.tiempoActivo), .1),
+      p90Activo: percentil(partidas.map(p => p.tiempoActivo), .9),
       p15: partidas.filter(p => p.tiempo >= 15 * min).length,
       p30: partidas.filter(p => p.tiempo >= 30 * min).length,
       p60: partidas.filter(p => p.tiempo >= 60 * min).length,

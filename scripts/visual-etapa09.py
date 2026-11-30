@@ -1,17 +1,26 @@
 import json
+from io import BytesIO
+from PIL import Image
+from runpy import run_path
 import os
 from pathlib import Path
 from playwright.sync_api import sync_playwright
 
 root = Path.cwd()
-out = root / 'docs/capturas/etapa09'
-out.mkdir(exist_ok=True)
+out = root / 'docs/capturas/tarot-completo'
+out.mkdir(parents=True, exist_ok=True)
+comprobar = run_path(str(root / '.agents/skills/herbarium-visual-review/scripts/comprobar_bloques.py'))['comprobar']
 base = os.environ.get('HERBARIUM_URL', 'http://localhost:4189')
 juego = root.joinpath('src/juego.js').read_text(encoding='utf-8')
 juego = juego.replace('const semilla = semillaNueva();', 'const semilla = window.semillaPrueba;')
 juego = juego.replace('  function dibujar() {', """  window.escenaTarot = { tablero, director, jardin, estado, combate, simular, dibujar };
   function dibujar() {""")
 juego = juego.replace('raf = requestAnimationFrame(bucle);\n  }\n\n  function detener', '/* reloj conducido por la prueba */\n  }\n\n  function detener')
+juego = juego.replace(
+    'tarot: crearTarot(semilla, Object.keys(ARCANOS).map(Number)),',
+    "tarot: (() => { const t = crearTarot(semilla, Object.keys(ARCANOS).map(Number));"
+    " return { ...t, mazo: () => window.mazoPrueba ?? t.mazo() }; })(),",
+)
 
 avanzar = """async (politica) => {
   const { ESTRATEGIAS } = await import('/src/estrategias.js');
@@ -41,6 +50,8 @@ with sync_playwright() as pw:
     ('escritorio', 1280, 800, 1, False, 94085, False),
     ('vertical', 390, 844, 1.25, True, 94058, True),
     ('horizontal', 844, 390, 2, True, 94059, False),
+    ('dpr-15', 1024, 768, 1.5, False, 94057, True),
+    ('dpr-3', 390, 844, 3, True, 94058, False),
   ]:
     page = browser.new_page(viewport={'width': ancho, 'height': alto}, device_scale_factor=dpr, has_touch=tactil,
                            is_mobile=tactil, reduced_motion='reduce' if reducido else 'no-preference')
@@ -73,7 +84,10 @@ with sync_playwright() as pw:
       return true;
     }''')
     cartas = []
-    for turno in range(7 if not tactil else 2):
+    bloques = []
+    tiempos = []
+    cuadros = []
+    for turno in range(7 if nombre == 'escritorio' else 2):
       info = siguiente(page, 'compacta' if not tactil else 'reactivo')
       if info['caido'] or not page.locator('.tarot-dialogo[open]').count(): break
       ritual = page.locator('.tarot-dialogo')
@@ -90,25 +104,44 @@ with sync_playwright() as pw:
           document.dispatchEvent(new Event('visibilitychange'));
         }''')
         assert ritual.locator('[data-fase=pregunta]').is_visible()
-        page.screenshot(path=out / f'{nombre}-pregunta.png', animations='disabled')
+        toma = page.screenshot(path=out / f'{nombre}-pregunta.png', animations='disabled')
+        if nombre == 'escritorio':
+          cuadros.append((Image.open(BytesIO(toma)).convert('RGB'), 850))
       opcion = ritual.locator('.tarot-opciones button').nth(turno % 3)
       anterior = opcion.element_handle()
       if tactil: opcion.tap()
       else: opcion.focus(); page.keyboard.press('Enter')
       ritual.locator('[data-fase=carta]').wait_for()
+      if turno == 0 and nombre == 'escritorio':
+        for _ in range(7):
+          toma = page.screenshot(scale='css')
+          cuadros.append((Image.open(BytesIO(toma)).convert('RGB'), 48))
+        cuadros[-1] = (cuadros[-1][0], 1200)
+        cuadros[0][0].save(out/'ritual.gif', save_all=True,
+                          append_images=[toma for toma, _ in cuadros[1:]],
+                          duration=[duracion for _, duracion in cuadros], loop=0)
       anterior.evaluate('elemento => elemento.click()')
+      if turno == 0:
+        page.wait_for_timeout(320)
+        lamina = ritual.locator('.tarot-lamina')
+        escala = int(lamina.get_attribute('data-escala-pixel'))
+        rect = lamina.bounding_box()
+        fisico = Image.open(BytesIO(page.screenshot(scale='device')))
+        erroresBloques, _ = comprobar(fisico, round(rect['x'] * dpr), round(rect['y'] * dpr), 48, 72, escala)
+        bloques.append({'escala': escala, 'distintos': erroresBloques})
+        assert erroresBloques == 0, (nombre, erroresBloques)
       assert ritual.locator('[data-fase=carta]').is_visible()
       carta = ritual.locator('h2').inner_text()
       nivel = ritual.get_by_text('Nivel 2', exact=True)
       cartas.append(carta + (' · Nivel 2' if nivel.count() else ''))
-      if nivel.count() and not tactil:
+      if nivel.count() and nombre == 'escritorio':
         page.screenshot(path=out/'escritorio-repetida.png', animations='disabled')
       if turno == 0 or ('Invertida' in cartas[-1] and not any('Invertida' in c for c in cartas[:-1])):
         sufijo = '-invertida' if 'Invertida' in cartas[-1] else '-carta'
         page.screenshot(path=out / f'{nombre}{sufijo}.png', animations='disabled')
       continuar = ritual.get_by_role('button', name='Volver al jardín')
       if tactil:
-        page.wait_for_timeout(310)
+        page.wait_for_timeout(250)
         continuar.tap()
       else: continuar.press('Enter')
       ritual.wait_for(state='hidden')
@@ -119,32 +152,51 @@ with sync_playwright() as pw:
         antes = page.evaluate("escenaTarot.combate.tiempo()")
         page.evaluate("escenaTarot.simular(1)")
         assert antes == page.evaluate("escenaTarot.combate.tiempo()")
-        if not tactil: page.screenshot(path=out / 'escritorio-mazo.png', animations='disabled')
+        if nombre == 'escritorio': page.screenshot(path=out / 'escritorio-mazo.png', animations='disabled')
         page.keyboard.press('Escape')
         assert ritual.is_hidden()
     assert cartas, (nombre, info, errores)
-    if not tactil and info['caido']:
-      page.evaluate('''() => {
+    if nombre == 'escritorio':
+      page.evaluate('''async () => {
+        if (!escenaTarot.combate.derrota()) {
+          const { ENEMIGOS } = await import('/src/catalogo.js');
+          const central = escenaTarot.jardin.central;
+          central.vida = .01;
+          const insecto = escenaTarot.combate.aparecerEn(central.celda.x + .5, central.celda.y + .5, ENEMIGOS.escarabajo);
+          insecto.objetivo = central;
+        }
         for (let i = 0; i < 180; i++) escenaTarot.simular(1/60);
         escenaTarot.dibujar();
       }''')
-      page.get_by_text('Resultado de la partida', exact=True).click()
-      assert page.get_by_text('invasiones superadas', exact=False).is_visible()
-      page.wait_for_function('''() => {
-        const caja = sel => document.querySelector(sel).getBoundingClientRect();
-        const datos = caja('.derrota details');
-        return caja('.derrota-texto canvas').bottom <= datos.top
-          && caja('.derrota-boton canvas').top >= datos.bottom;
-      }''')
-      page.get_by_role('button', name='Mazo', exact=True).click()
+      assert page.locator('.derrota-datos').is_visible()
+      page.get_by_role('button', name='Mazo final').click()
       assert page.locator('.tarot-dialogo [data-fase=mazo]').is_visible()
       page.keyboard.press('Escape')
       page.screenshot(path=out/'escritorio-derrota.png', animations='disabled')
+      page.evaluate('''() => {
+        window.mazoPrueba = Array.from({ length: 22 }, (_, id) =>
+          [false, true].map(invertida => ({ id, invertida, nivel: 2 }))).flat();
+      }''')
+      page.get_by_role('button', name='Mazo final').click()
+      selector = page.get_by_role('combobox', name='Elegir arcano activo')
+      assert selector.locator('option').count() == 44
+      selector.select_option('43')
+      assert page.locator('.tarot-dialogo').get_by_text('XXI · El Mundo · Invertida · Nivel 2', exact=True).count()
+      page.screenshot(path=out/'escritorio-mazo-completo.png', animations='disabled')
+      page.keyboard.press('Escape')
+      page.evaluate('delete window.mazoPrueba')
+      antes = page.evaluate("JSON.stringify([escenaTarot.estado,escenaTarot.combate.tiempo()])")
+      page.evaluate("for(let i=0;i<180;i++) escenaTarot.simular(1/60)")
+      assert antes == page.evaluate("JSON.stringify([escenaTarot.estado,escenaTarot.combate.tiempo()])")
+      assert page.locator('.energia').is_hidden() and page.locator('.catalogo').is_hidden()
+      assert page.locator('.derrota-marco').count() == 4
+      page.get_by_role('button', name='Volver a jugar').click()
+      assert page.locator('.derrota').is_hidden()
     page.locator('.pausa-boton').click()
     page.locator('[data-accion=catalogo]').click()
     page.locator('[data-grupo=tarot]').click()
     assert page.locator('.registro-ficha .tarot-lamina').is_visible()
-    if not tactil: page.screenshot(path=out / 'escritorio-catalogo.png', animations='disabled')
+    if nombre == 'escritorio': page.screenshot(path=out / 'escritorio-catalogo.png', animations='disabled')
     page.keyboard.press('Escape')
     page.locator('[data-accion=confirmar]').click()
     page.locator('[data-accion=reiniciar]').click()
@@ -153,20 +205,35 @@ with sync_playwright() as pw:
     datos = page.evaluate("JSON.parse(localStorage.getItem('herbarium:descubrimientos'))")
     assert set(datos) == {'tarot','plantas','enemigos'}
     assert all(':' in clave for clave in datos['tarot'])
+    if nombre == 'escritorio':
+      tiempos = page.evaluate('''() => {
+        const e = escenaTarot;
+        const especies = ['cerbatana', 'campanilla', 'espino', 'hongo'];
+        for (let y = -10; y < 10; y++) for (let x = -10; x < 10; x++) {
+          if (x || y) e.jardin.sembrar(especies[((y + 10) * 3 + x + 10) % 4], { x, y });
+        }
+        e.dibujar();
+        return Array.from({length: 30}, () => {
+          const inicio = performance.now();
+          e.dibujar();
+          return performance.now() - inicio;
+        }).sort((a, b) => a - b);
+      }''')
+      page.screenshot(path=out/'400-plantas.png', animations='disabled')
     page.evaluate('montaje.destruir()')
     assert page.locator('.tarot-dialogo, .tarot-mazo').count() == 0
     assert not errores, errores
-    informe[nombre] = {'viewport': [ancho, alto], 'dpr': dpr, 'tactilEmulado': tactil, 'movimientoReducido': reducido, 'paletaAlternativa': nombre == 'horizontal', 'cartas': cartas}
+    informe[nombre] = {'viewport': [ancho, alto], 'dpr': dpr, 'tactilEmulado': tactil, 'movimientoReducido': reducido, 'paletaAlternativa': nombre == 'horizontal', 'cartas': cartas, 'bloquesFisicos': bloques, 'dibujo400Ms': tiempos}
     print(nombre, cartas, flush=True)
     page.close()
-  atlas = browser.new_page(viewport={'width':1280,'height':420})
+  atlas = browser.new_page(viewport={'width':1200,'height':880})
   atlas.goto(base)
   atlas.wait_for_function("Number(document.querySelector('.energia').dataset.valor) >= 1")
   atlas.evaluate('''async () => {
     const { ilustrarArcano } = await import('/src/sprites/tarot.js');
     const { ARCANOS } = await import('/src/efectosTarot.js');
     const fila = document.createElement('main');
-    fila.style.cssText = 'position:fixed;inset:0;z-index:10;display:flex;align-items:center;justify-content:center;gap:24px;background:#070807;color:#e4dec9';
+    fila.style.cssText = 'position:fixed;inset:0;z-index:10;display:grid;grid-template-columns:repeat(6,148px);place-content:center;gap:24px;background:#070807;color:#e4dec9';
     for (const [id, arcano] of Object.entries(ARCANOS)) {
       const figura = document.createElement('figure');
       figura.style.cssText = 'width:132px;margin:0;text-align:center';
@@ -180,7 +247,24 @@ with sync_playwright() as pw:
     }
     document.body.append(fila);
   }''')
-  atlas.screenshot(path=out/'ocho-arcanos.png', animations='disabled')
+  atlas.screenshot(path=out/'atlas.png', animations='disabled')
+  atlas.evaluate('''async () => {
+    const { ilustrarArcano } = await import('/src/sprites/tarot.js');
+    const superficie = document.querySelector('main');
+    superficie.replaceChildren();
+    superficie.style.cssText += ';grid-template-columns:repeat(4,216px);gap:24px;';
+    for (const id of [2, 16]) for (const ancho of [48, 64, 80, 96]) {
+      const figura = document.createElement('figure');
+      figura.style.cssText = 'margin:0;text-align:center';
+      const lamina = ilustrarArcano(id, false, ancho);
+      lamina.style.cssText = 'width:'+(ancho*2)+'px;height:'+(ancho*3)+'px;image-rendering:pixelated';
+      const titulo = document.createElement('figcaption');
+      titulo.textContent = ancho + ' × ' + ancho * 1.5;
+      figura.append(lamina, titulo);
+      superficie.append(figura);
+    }
+  }''')
+  atlas.screenshot(path=out/'densidades.png', animations='disabled')
   atlas.close()
   (out/'verificacion.json').write_text(json.dumps(informe, ensure_ascii=False, indent=2) + '\n', encoding='utf-8')
 

@@ -91,7 +91,7 @@ test('la inversión parte de 10% y solo aumenta en las firmas alcanzadas por un 
   cerca(probabilidadInversion(1, { control: .85 }), .44);
 });
 
-test('los 16 efectos se componen con orden fijo y niveles acotados', () => {
+test('los 44 efectos se componen con orden fijo y niveles acotados', () => {
   const estado = { energia: 100 };
   const a = crearEfectosTarot(estado);
   const b = crearEfectosTarot(estado);
@@ -111,7 +111,7 @@ test('los 16 efectos se componen con orden fijo y niveles acotados', () => {
 
 test('el motor aplica las especializaciones de daño, cadencia, energía y mordida', () => {
   const efectos = crearEfectosTarot({ energia: 100 });
-  const planta = { tipo: PLANTAS.cerbatana, vida: 8, vidaMax: PLANTAS.cerbatana.vida };
+  const planta = { tipo: PLANTAS.cerbatana, celda: { x: 0, y: 0 }, vida: 8, vidaMax: PLANTAS.cerbatana.vida };
   efectos.adquirir(carta(1));
   efectos.adquirir(carta(1, true));
   efectos.adquirir(carta(3));
@@ -126,7 +126,7 @@ test('el motor aplica las especializaciones de daño, cadencia, energía y mordi
   efectos.adquirir(carta(17, true));
   efectos.actualizarPlanta(planta, []);
   const base = planta.tipo.ataque;
-  cerca(efectos.ataque(planta).dano, base.dano * 2.77);
+  cerca(efectos.ataque(planta).dano, base.dano * 2.311);
   cerca(efectos.ataque(planta).intervalo, base.intervalo * 1.15);
   cerca(efectos.energia(1, true, true, 1), 1.25);
   assert.equal(efectos.precio(10), 12);
@@ -189,7 +189,7 @@ test('el catálogo guarda solo descubrimientos por orientación y los restaura e
   let json;
   const almacen = () => ({ getItem: () => json, setItem: (_, valor) => { json = valor; } });
   const descubrimientos = crearDescubrimientos(almacen);
-  descubrimientos.registrar('tarot', '1:0', '1:1', '1:2', '5:0', 'perfil');
+  descubrimientos.registrar('tarot', '1:0', '1:1', '1:2', '22:0', 'perfil');
   assert.deepEqual(JSON.parse(json).tarot, ['1:0', '1:1']);
   assert.deepEqual(crearDescubrimientos(almacen).listar('tarot').map(c => [c.id, c.invertida, c.nivel]),
     [[1, false, 1], [1, true, 1]]);

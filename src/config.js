@@ -157,6 +157,31 @@ export const OLEADAS = {
 
 export const PALA = { reembolso: 0.5, rearme: 2.5, desdeOleada: 3 };
 
+export const TAROT_ARCANOS = {
+  0: { nombre: 'El Loco', simbolismo: 'El viajero, la rosa y el perro avanzan al borde del precipicio.', efectos: [{ expansion: .14 }, { expansion: .30, broteFragil: .24 }] },
+  1: { nombre: 'El Mago', simbolismo: 'La figura alza la vara sobre los cuatro instrumentos. La mesa reúne los recursos sobre los que actúa su voluntad.', efectos: [{ dano: .12 }, { dano: .35, intervalo: .15 }] },
+  2: { nombre: 'La Sacerdotisa', simbolismo: 'Sentada entre dos pilares, guarda un rollo ante el velo y la luna.', efectos: [{ aviso: 2 }, { aviso: 5, alcance: -.09 }] },
+  3: { nombre: 'La Emperatriz', simbolismo: 'La corona estrellada y el trigo rodean a la figura sentada. El paisaje cultivado representa fertilidad y abundancia.', efectos: [{ generacion: .15 }, { generacion: .35, coste: .12 }] },
+  4: { nombre: 'El Emperador', simbolismo: 'El cetro y el trono de carneros se recortan contra las montañas. El trono y la piedra hablan de autoridad y estabilidad.', efectos: [{ agrupacion: .12 }, { agrupacion: .24, costeAgrupado: .15, intervaloAgrupado: .11 }] },
+  5: { nombre: 'El Hierofante', simbolismo: 'Ante sus discípulos, transmite una enseñanza custodiada por llaves cruzadas.', efectos: [{ misma: .08 }, { misma: .19, costeMisma: .15 }] },
+  6: { nombre: 'Los Enamorados', simbolismo: 'Dos figuras se encuentran bajo un ángel, al pie de una montaña.', efectos: [{ vinculo: .08 }, { vinculo: .20, sinVinculo: -.12 }] },
+  7: { nombre: 'El Carro', simbolismo: 'El auriga dirige dos esfinges bajo un dosel estrellado.', efectos: [{ avanzada: .14 }, { avanzada: .28, vidaAvanzada: -.16 }] },
+  8: { nombre: 'La Fuerza', simbolismo: 'La mujer domina al león con suavidad. El infinito corona el gesto.', efectos: [{ defensa: .13 }, { defensa: .34, vida: -.17 }] },
+  9: { nombre: 'El Ermitaño', simbolismo: 'El caminante sostiene una linterna y un bastón. Su luz ofrece una guía en la oscuridad.', efectos: [{ sola: .25, una: .15 }, { sola: .60, una: .30, junta: -.15 }] },
+  10: { nombre: 'La Rueda de la Fortuna', simbolismo: 'La rueda gira entre guardianes. La esfinge corona el ciclo.', efectos: [{ rueda: .09 }, { ruedaFuerte: .19, ruedaCoste: .10 }] },
+  11: { nombre: 'La Justicia', simbolismo: 'La balanza y la espada representan juicio y consecuencia.', efectos: [{ recuperar: .08 }, { recuperar: .20, rearmePala: .70 }] },
+  12: { nombre: 'El Colgado', simbolismo: 'La figura suspendida conserva un halo y la serenidad.', efectos: [{ freno: .22, frenoDuracion: 2 }, { freno: .40, frenoDuracion: 3, mordidaFragil: .17 }] },
+  13: { nombre: 'La Muerte', simbolismo: 'Un jinete esquelético alza el estandarte. El sol entre las torres acompaña una imagen de tránsito y renovación.', efectos: [{ reposicion: .25 }, { reposicion: .50, rearme: 4 }] },
+  14: { nombre: 'La Templanza', simbolismo: 'Un ángel vierte agua entre dos copas, con un pie en tierra y otro en el agua. El gesto representa mesura y combinación.', efectos: [{ diversa: .06 }, { diversa: .14, uniforme: -.10 }] },
+  15: { nombre: 'El Diablo', simbolismo: 'Dos figuras encadenadas están al pie de un pedestal. Las cadenas figuran la sujeción a lo material.', efectos: [{ reserva: .30 }, { reserva: .80, consumo: .5 }] },
+  16: { nombre: 'La Torre', simbolismo: 'El rayo arranca la corona de la torre y precipita a sus ocupantes.', efectos: [{ explosion: 4 }, { explosion: 9, explosionAliada: 3 }] },
+  17: { nombre: 'La Estrella', simbolismo: 'Una figura arrodillada vierte dos vasijas bajo las estrellas. El agua que vuelve a la tierra y al estanque sugiere renovación.', efectos: [{ cura: .08 }, { cura: .25, mordida: .10 }] },
+  18: { nombre: 'La Luna', simbolismo: 'El camino pasa entre dos torres. Dos animales miran la luna y el crustáceo emerge del agua.', efectos: [{ desvio: .10 }, { desvioFuerte: .24, carrera: .20 }] },
+  19: { nombre: 'El Sol', simbolismo: 'Un niño a caballo porta un estandarte ante los girasoles.', efectos: [{ nucleo: .09 }, { nucleo: .20, danoLejos: -.12 }] },
+  20: { nombre: 'El Juicio', simbolismo: 'El ángel toca la trompeta y los durmientes se levantan.', efectos: [{ renacer: .16 }, { renacerFuerte: .32 }] },
+  21: { nombre: 'El Mundo', simbolismo: 'La figura baila dentro de una guirnalda rodeada por cuatro guardianes.', efectos: [{ mundo: .035 }, { mundo: .065, concentracion: -.12 }] },
+};
+
 export const RECOMPENSAS = {
   pesos: { energia: 50, tarot: 30, vacia: 20 },
   tarot: true,

@@ -107,7 +107,7 @@ Tres enemigos comparten `src/combate.js`. El escarabajo conserva vida 12, veloci
 - **Oleadas.** Implementadas como director procedural. El presupuesto y el ritmo son experimentales.
 - **Más plantas y enemigos.** Hay cuatro plantas comprables y tres insectos. No hay una cuarta especie.
 - **Economía.** Preparación y combate mantienen el goteo dentro de sus límites. El coste crece con las vivas.
-- **Tarot.** El primer corte interpreta simbólicamente decisiones de la partida a partir de una pregunta por ritual. Cada arcano modifica el jardín hasta el final de esa partida. La ampliación a 22 arcanos y la calibración completa siguen pendientes. [Etapa 09](tarot/ETAPA_09.md).
+- **Tarot.** Cada ritual interpreta simbólicamente una decisión y concede uno de los 22 arcanos mayores. La manifestación modifica el jardín hasta el final de esa partida. Al perder se pueden consultar el mazo y el jardín final. [Configuración beta](tarot/BETA.md).
 - **Sonido, pulido visual e integración** en la web personal. Ver [ROADMAP.md](ROADMAP.md).
 
 ## Pendiente de diseño

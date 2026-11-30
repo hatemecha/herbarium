@@ -110,7 +110,7 @@ export function puntoDeEntrada(celda, ocupada, tablero, rng) {
   return { x: celda.lado === 'oeste' ? -0.2 : tablero.columnas + 0.2, y: celda.y + 0.5 + j };
 }
 
-export function crearDirector({ tablero, aleatorio, semilla = 0, ocupante, oleadas = OLEADAS, recompensas }) {
+export function crearDirector({ tablero, aleatorio, semilla = 0, ocupante, oleadas = OLEADAS, recompensas, alPreparar, extraAviso = () => 0 }) {
   const premios = crearRecompensas(semilla, recompensas);
   let numero = 1;
   let fase = 'preparacion';
@@ -126,6 +126,7 @@ export function crearDirector({ tablero, aleatorio, semilla = 0, ocupante, olead
     resultado = null;
     aplicado = false;
     plan = generarOleada({ numero, rng: aleatorio, tablero, oleadas });
+    alPreparar?.();
     resumen = { primerIngreso: null, ultimoIngreso: null, mayorIntervalo: 0, sinAmenazas: 0,
       danoCentral: 0, plantasPerdidas: 0, maxVivos: 0,
       amenazaPorLado: Object.fromEntries(LADOS.map(lado => [lado, 0])),
@@ -208,7 +209,8 @@ export function crearDirector({ tablero, aleatorio, semilla = 0, ocupante, olead
       restante: fase === 'preparacion' ? Math.max(0, Math.ceil(duracionPrep() - tiempo)) : 0,
       porSalir: fase === 'combate' ? plan.cola.length - cursor : 0,
     }),
-    aviso: () => fase === 'preparacion' && duracionPrep() - tiempo <= oleadas.aviso,
+    aviso: () => fase === 'preparacion' && duracionPrep() - tiempo <= oleadas.aviso + extraAviso(),
+    frenteInicial: () => plan.cola[0]?.celda.lado,
     historial: () => structuredClone(historial),
     semilla: () => semilla,
   };

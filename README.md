@@ -2,7 +2,7 @@
 
 Un jardín chico que crece en la oscuridad. Una planta en el centro genera energía y luz. Con esa energía podés extender el jardín con Cerbatanas, Espinos, Campanillas y Hongos. Escarabajos, pulgones y orugas intentan llegar al centro. Si la planta central muere, el jardín cae.
 
-El proyecto es independiente. Más adelante va a vivir dentro de la web personal del autor. Ahora es una partida continua: jardín expansible, cuatro plantas comprables, tres insectos y oleadas procedurales. El [tarot](docs/tarot/ETAPA_09.md) incorpora ocho arcanos en ambas orientaciones, un mazo por partida y un registro local de descubrimientos.
+El proyecto es independiente. Más adelante va a vivir dentro de la web personal del autor. Ahora es una partida continua: jardín expansible, cuatro plantas comprables, tres insectos y oleadas procedurales. El [tarot](docs/tarot/BETA.md) incorpora los 22 arcanos mayores en ambas orientaciones, un mazo por partida, un registro local de descubrimientos y la contemplación del jardín final.
 
 ![Primera oleada, catálogo y contador de energía](docs/capturas/etapa083/primer-combate.png)
 
@@ -39,19 +39,20 @@ npm start
 
 Abre <http://localhost:4173/>. Otro puerto: `PORT=4180 npm start` (en PowerShell, `$env:PORT=4180; npm start`).
 
+Los ajustes de sonido están en Pausa. El [laboratorio sonoro](lab-audio.html) se abre desde el mismo servidor.
+
 ```
 npm test
 ```
 
 Corre las pruebas de colocación, combate, escenarios e insecto. No abren el navegador.
 
-Los ajustes de sonido están en Pausa. El [laboratorio sonoro](lab-audio.html) se abre desde el mismo servidor.
-
 ## Documentación
 
 - [AGENTS.md](AGENTS.md) — reglas para quien modifique el proyecto
 - [docs/GAME_DESIGN.md](docs/GAME_DESIGN.md)
 - [docs/ART_DIRECTION.md](docs/ART_DIRECTION.md)
+- [docs/AUDIO.md](docs/AUDIO.md)
 - [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md)
 - [docs/BALANCE.md](docs/BALANCE.md)
 - [docs/ROADMAP.md](docs/ROADMAP.md)

@@ -30,9 +30,36 @@ export const FIRMAS_TAROT = Object.fromEntries(Object.entries({
   firma.split(' ').map(eje => [eje.slice(0, -1), eje.endsWith('+') ? 1 : -1]),
 )]));
 
-const pares = new Map(PREGUNTAS_TAROT.filter(p => p.contextoComparable).map(p => [
-  p.id, PREGUNTAS_TAROT.find(otra => otra !== p && otra.contextoComparable === p.contextoComparable)?.id,
-]));
+// Pares explícitos y analogías de menor peso entre decisiones concretas.
+export const ANALOGIAS_TAROT = [
+  ['incertidumbre-04', 'incertidumbre-08', 'información previa ante una experiencia de ocio nueva'],
+  ['incertidumbre-05', 'incertidumbre-09', 'cierre provisional ante explicaciones rivales'],
+  ['perdida-03', 'perdida-08', 'desprenderse de material trabajado que ya no encaja'],
+  ['cambio-01', 'cambio-10', 'cambiar una práctica que todavía cumple su función'],
+  ['persistencia-01', 'persistencia-05', 'seguir o cambiar una estrategia tras fallos repetidos'],
+  ['autonomia-04', 'autonomia-09', 'incorporar el consejo de otra persona al criterio propio'],
+  ['recursos-03', 'recursos-06', 'invertir en una mejora útil antes de necesitarla'],
+  ['responsabilidad-02', 'responsabilidad-08', 'localizar la causa de un fallo entre la ejecución y el procedimiento'],
+  ['responsabilidad-03', 'responsabilidad-06', 'atribuir un resultado colectivo a aportes individuales o al sistema'],
+  ['decision-01', 'decision-10', 'intuición o análisis al elegir con información incompleta'],
+  ['ambicion-01', 'ambicion-06', 'aumentar o conservar la exigencia al dominar una actividad'],
+];
+const relaciones = new Map();
+function relacionar(a, b, fuerza) {
+  for (const [id, otro] of [[a, b], [b, a]]) {
+    if (!relaciones.has(id)) relaciones.set(id, []);
+    relaciones.get(id).push({ id: otro, fuerza });
+  }
+}
+const pares = new Map();
+for (const pregunta of PREGUNTAS_TAROT) {
+  if (!pregunta.contextoComparable) continue;
+  const otra = pares.get(pregunta.contextoComparable);
+  if (otra) relacionar(otra, pregunta.id, 1);
+  else pares.set(pregunta.contextoComparable, pregunta.id);
+}
+for (const [a, b] of ANALOGIAS_TAROT) relacionar(a, b, .65);
+const relacionadas = id => relaciones.get(id) ?? [];
 
 function elegir(elementos, pesos, azar) {
   let restante = azar() * pesos.reduce((suma, peso) => suma + peso, 0);
@@ -91,15 +118,17 @@ export function crearTarot(semilla, ids) {
       if (ciclo.size === PREGUNTAS_TAROT.length) ciclo.clear();
       const anterior = ultimas.at(-1);
       const disponibles = PREGUNTAS_TAROT.filter(p => !ciclo.has(p.id));
-      const sinParejaInmediata = disponibles.filter(p => !anterior || pares.get(p.id) !== anterior.id);
+      const sinParejaInmediata = disponibles.filter(p => !relacionadas(p.id).some(r => r.id === anterior?.id));
       const variadas = sinParejaInmediata.filter(p => !ultimas.some(reciente => reciente.id === p.id));
       const otrasFamilias = variadas.filter(p => p.familia !== anterior?.familia);
-      const candidatas = otrasFamilias.length ? otrasFamilias : variadas.length ? variadas
+      const comparables = variadas.filter(p => relacionadas(p.id).some(({ id }) => {
+        const previa = respuestas.get(id);
+        return previa && ritual - previa.ritual >= 1 && ritual - previa.ritual < 12;
+      }));
+      const profundizar = comparables.length > 0 && preguntaRng() < .28;
+      const candidatas = profundizar ? comparables : otrasFamilias.length ? otrasFamilias : variadas.length ? variadas
         : sinParejaInmediata.length ? sinParejaInmediata : disponibles;
-      const pesos = candidatas.map(p => {
-        const pareja = respuestas.get(pares.get(p.id));
-        return (pareja && ritual - pareja.ritual >= 1 ? 1.5 : 1) / (1 + (evidencia[p.familia]?.cantidad ?? 0));
-      });
+      const pesos = candidatas.map(p => 1 / (1 + (evidencia[p.familia]?.cantidad ?? 0)));
       const pregunta = elegir(candidatas, pesos, preguntaRng);
       const opciones = pregunta.respuestas.map(({ id, texto }) => ({ id, texto }));
       for (let i = opciones.length - 1; i > 0; i--) {
@@ -124,11 +153,13 @@ export function crearTarot(semilla, ids) {
       const id = elegir(ids, pesos, arcanoRng);
 
       for (const eje of Object.keys(tension)) tension[eje] *= 0.85;
-      const pareja = respuestas.get(pares.get(pregunta.id));
       const eje = pregunta.familia;
       const a = respuesta.pesos[eje];
-      const b = pareja?.valor;
-      if (pareja) tension[eje] = Math.max(tension[eje] ?? 0, tensionComparable(a, b, ritual - pareja.ritual));
+      for (const { id, fuerza } of relacionadas(pregunta.id)) {
+        const pareja = respuestas.get(id);
+        if (pareja) tension[eje] = Math.max(tension[eje] ?? 0,
+          fuerza * tensionComparable(a, pareja.valor, ritual - pareja.ritual));
+      }
       const invertida = orientacionRng() < probabilidadInversion(id, tension);
       const clave = id + ':' + Number(invertida);
       const carta = Object.freeze({ id, invertida, nivel: (niveles.get(clave)?.nivel ?? 0) + 1 });

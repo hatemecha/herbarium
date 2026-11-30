@@ -6,7 +6,7 @@ import { PLANTAS } from './catalogo.js';
 import { crearEnemigo, elevacion, fotogramaEnemigo } from './entidades/enemigo.js';
 import { alinearPixel } from './escala.js';
 import { alinearSalida, colocarSalida, crearRotulo, INTERLINEADO_LECTURA, pintarMarco, prepararSalida, presentar, superficie, vestirMarco } from './interfazPixel.js';
-import { rgb } from './paleta.js';
+import { PALETAS, rgb } from './paleta.js';
 
 const numero = new Intl.NumberFormat('es-AR', { maximumFractionDigits: 3 });
 
@@ -78,7 +78,7 @@ function retrato(tipo, frames, roles, grande) {
   };
 }
 
-export function crearPausa({ contenedor, boton, frames, roles, reducido, descubrimientos, alAbrir, alCerrar, alReiniciar, caido, audio, alCambiarVista }) {
+export function crearPausa({ contenedor, boton, frames, roles, reducido, descubrimientos, alAbrir, alCerrar, alReiniciar, caido, paletaActiva, alElegirPaleta, coloresOriginales, audio, alCambiarVista }) {
   const dialogo = document.createElement('dialog');
   dialogo.className = 'pausa-dialogo';
   dialogo.style.setProperty('--casilla', `${TABLERO.celda}px`);
@@ -89,9 +89,17 @@ export function crearPausa({ contenedor, boton, frames, roles, reducido, descubr
       <div class="pausa-acciones">
         <button type="button" data-accion="reanudar">Reanudar</button>
         <button type="button" data-accion="catalogo">Catálogo</button>
+        <button type="button" data-accion="paleta">Paleta de colores</button>
         <button type="button" data-accion="sonido">Sonido</button>
         <button type="button" data-accion="confirmar">Reiniciar</button>
       </div>
+    </section>
+    <section data-vista="paleta" hidden>
+      <header class="registro-cabecera">
+        <h2>Paleta de colores</h2>
+        <button type="button" data-accion="volver">Volver</button>
+      </header>
+      <div class="pausa-acciones paletas" role="group" aria-label="Paleta de colores"></div>
     </section>
     <section data-vista="sonido" data-raster-local hidden>
       <header class="registro-cabecera">
@@ -123,6 +131,21 @@ export function crearPausa({ contenedor, boton, frames, roles, reducido, descubr
         <article class="registro-ficha"></article>
       </div>
     </section>`;
+  const listaPaletas = dialogo.querySelector('.paletas');
+  for (const [id, paleta] of Object.entries(PALETAS)) {
+    const opcion = document.createElement('button');
+    opcion.type = 'button';
+    opcion.dataset.paleta = id;
+    opcion.textContent = paleta.nombre;
+    opcion.style.setProperty('--muestra-flor', paleta.brand ?? rgb(coloresOriginales.brand));
+    opcion.style.setProperty('--muestra-energia', paleta.spark ?? rgb(coloresOriginales.spark));
+    listaPaletas.append(opcion);
+  }
+  function marcarPaleta() {
+    for (const opcion of listaPaletas.children) {
+      opcion.setAttribute('aria-pressed', String(opcion.dataset.paleta === paletaActiva()));
+    }
+  }
   const central = retrato(PLANTAS.central, frames.central[0], roles, true);
   const marco = document.createElement('canvas');
   marco.dataset.marcoCatalogo = '';
@@ -331,6 +354,10 @@ export function crearPausa({ contenedor, boton, frames, roles, reducido, descubr
       mostrarGrupo(grupo);
       mostrar('catalogo', `[data-grupo="${grupo}"]`);
     },
+    paleta() {
+      marcarPaleta();
+      mostrar('paleta', '[data-paleta][aria-pressed="true"]');
+    },
     sonido: () => mostrar('sonido', '[data-audio-activo]'),
     confirmar: () => mostrar('confirmar', '[data-vista="confirmar"] [data-accion="volver"]'),
     volver,
@@ -352,7 +379,11 @@ export function crearPausa({ contenedor, boton, frames, roles, reducido, descubr
   dialogo.addEventListener('scroll', ajustar, { capture: true });
   dialogo.addEventListener('click', (evento) => {
     const control = evento.target.closest('button');
-    if (control?.dataset.grupo) mostrarGrupo(control.dataset.grupo);
+    if (control?.dataset.paleta) {
+      alElegirPaleta(control.dataset.paleta);
+      marcarPaleta();
+      actualizarRotulos();
+    } else if (control?.dataset.grupo) mostrarGrupo(control.dataset.grupo);
     else if (control?.dataset.accion) acciones[control.dataset.accion]();
   });
   dialogo.addEventListener('cancel', (evento) => {

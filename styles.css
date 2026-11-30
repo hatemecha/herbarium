@@ -246,13 +246,11 @@ body {
 .solo-lector { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 .derrota {
   z-index: 3; position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center;
-  justify-content: center; gap: 8px; background: var(--bg);
+  justify-content: safe center; gap: 8px; padding: 1rem; overflow: auto;
+  background: color-mix(in srgb, var(--bg) 95%, transparent);
 }
 .derrota[hidden] { display: none; }
-.herbario:has(.derrota:not([hidden])) .catalogo { z-index: 4; visibility: hidden; }
-.herbario:has(.derrota:not([hidden])) .tarot-mazo:not([hidden]) { visibility: visible; }
 .derrota:not([hidden]) { animation: derrota-aparece 1.2s steps(6, end) both; }
-.derrota-texto { margin: 0; color: var(--ink); }
 .derrota-boton {
   color: var(--spark);
 }
@@ -371,10 +369,45 @@ body {
 .registro-grupos:has([data-grupo="tarot"]) { flex-wrap: wrap; }
 .registro-lista [data-arcano] { padding-block: .35rem; }
 
-.derrota details { color: var(--ink); text-align: center; background: var(--panel); padding: .25rem .5rem; max-inline-size: calc(100% - 2rem); max-block-size: min(12rem, 52%); overflow: auto; }
-.derrota summary { cursor: pointer; }
-.derrota details p { margin: .5rem 0; white-space: pre-line; }
+.derrota :is(h2, h3, p, dl, dd) { margin: 0; }
+.derrota h2:focus { outline: none; }
+.derrota > * { flex: none; }
+.derrota > :is(h2, p) { inline-size: 100%; text-align: center; }
+.derrota > p { color: var(--tinta-lectura); }
+.derrota > .derrota-tiempo { color: var(--ink); margin-top: 8px; }
+.derrota > :is(h2, p) .pixel-posicion { margin-inline: auto; }
+.derrota-datos {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 16px;
+  inline-size: min(100%, 800px);
+  margin-block: 16px 8px;
+}
+.derrota-grupo {
+  --acento: var(--ink);
+  position: relative;
+  isolation: isolate;
+  padding: 10px;
+}
+.derrota-grupo > .pixel-posicion:has(.derrota-marco) { z-index: -1; }
+.derrota-defensa { --acento: color-mix(in srgb, var(--brand) 72%, var(--ink)); }
+.derrota-cultivo { --acento: color-mix(in srgb, var(--spark) 45%, var(--ink)); }
+.derrota-energia { --acento: var(--spark); }
+.derrota-grupo h3, .derrota-grupo dd { color: var(--acento); }
+.derrota-grupo dl { display: grid; gap: 8px; margin-top: 8px; }
+.derrota-grupo dl > div { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 4px; }
+.derrota-grupo dt { color: var(--tinta-lectura); }
+.derrota-grupo dd .pixel-posicion { margin-inline-start: auto; }
+.derrota-acciones { display: flex; flex-wrap: wrap; justify-content: center; gap: 4px; }
+.derrota-acciones .derrota-boton { color: var(--tinta-lectura); }
+.derrota-acciones .derrota-reinicio { background: var(--spark); color: var(--active-ink); padding-inline: 16px; }
+.derrota-reinicio:focus-visible { outline-color: var(--active-ink); }
+@media (max-width: 42rem) {
+  .derrota-datos { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; max-inline-size: 400px; }
+}
 
+.herbario:has(.derrota:not([hidden])) :is(.herbario-barra, .catalogo) { display: none; }
+.derrota [hidden] { display: none; }
 .tarot-indice { max-inline-size: 100%; min-block-size: 44px; padding: .5rem; color: inherit; background: var(--tarot-papel); border: 1px solid var(--tarot-borde); font: inherit; }
 
 
@@ -385,6 +418,17 @@ body {
 @keyframes tarot-guardar {
   to { clip-path: inset(47% 24%); opacity: .25; }
 }
+
+.paletas button { justify-content: space-between; gap: 12px; }
+.paletas button::after {
+  content: '';
+  width: 8px;
+  height: 12px;
+  margin-inline-end: 12px;
+  background: var(--muestra-flor);
+  box-shadow: 12px 0 var(--muestra-energia);
+}
+.pausa-dialogo[data-vista-activa="paleta"] { width: min(26rem, calc(100% - 2rem)); }
 
 .pausa-dialogo[data-vista-activa="sonido"] {
   width: min(26rem, calc(100% - 32px - env(safe-area-inset-left) - env(safe-area-inset-right)));

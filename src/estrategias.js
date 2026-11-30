@@ -48,15 +48,17 @@ function politica(ids, reactiva = false, compacta = false) {
     for (const id of preferidas) {
       const tipo = PLANTAS[id];
       const coste = jardin.coste(id);
-      if (estado.energia < coste) continue;
+      if (!reactiva && estado.energia < coste) continue;
       if (tipo.reflejo && ids.length > 1 && (tiradoras < 4 || defensas >= Math.floor(tiradoras / 4))) continue;
       const radio = tipo.area?.alcance ?? tipo.ralentiza?.alcance ?? tipo.ataque?.alcance ?? tipo.atraccion ?? 1.5;
       const cantidad = vivas.filter((planta) => planta.id === id).length;
       for (const celda of jardin.candidatas(id)) {
+        const costeLocal = reactiva ? jardin.coste(id, celda) : coste;
+        const alcanceLocal = reactiva ? jardin.alcance(tipo, celda) ?? radio : radio;
         const separacion = Math.min(4, ...vivas.filter((planta) => planta.id === id)
           .map((planta) => Math.hypot(planta.celda.x - celda.x, planta.celda.y - celda.y)));
         const apoyo = ofensivas.filter((planta) => Math.hypot(planta.celda.x - celda.x, planta.celda.y - celda.y) <= radio + 1).length;
-        const frente = cubreBorde(celda, radio, borde);
+        const frente = cubreBorde(celda, alcanceLocal, borde);
         let valor;
         if (tipo.reflejo) {
           const eje = Math.min(Math.abs(celda.x - tablero.centro.x), Math.abs(celda.y - tablero.centro.y));
@@ -76,7 +78,7 @@ function politica(ids, reactiva = false, compacta = false) {
             }
           }
         }
-        const puntos = (compacta ? valor * 0.25 - dist(celda) * 2 : valor) - cantidad * 0.8 - coste * 0.035;
+        const puntos = (compacta ? valor * 0.25 - dist(celda) * 2 : valor) - cantidad * 0.8 - costeLocal * 0.035;
         if (puntos > maximo) {
           maximo = puntos;
           mejorAccion = { id, x: celda.x, y: celda.y };

@@ -15,8 +15,8 @@ export function simularPartida({ semilla, estrategia, horizonte = 20 * 60, cada 
   const tablero = crearMundo();
   const estado = crearEstado();
   const registro = crearRegistro();
-  const efectos = crearEfectosTarot(estado);
-  const tarot = crearTarot(semilla, Object.keys(ARCANOS).map(Number));
+  const efectos = crearEfectosTarot(estado, semilla);
+  const tarot = crearTarot(semilla, ajustes.mazo ?? Object.keys(ARCANOS).map(Number));
   const decidir = crearAleatorio(semilla ^ 0x388efa72);
   const arcanos = [];
   const nivelesExperimentales = new Map();
@@ -26,6 +26,8 @@ export function simularPartida({ semilla, estrategia, horizonte = 20 * 60, cada 
     aleatorio: crearAleatorio(semilla >>> 0),
     semilla,
     recompensas: ajustes.recompensas,
+    alPreparar: () => efectos.ciclo(),
+    extraAviso: () => efectos.aviso(),
   });
   const jardin = crearJardin({
     tablero,
@@ -53,6 +55,10 @@ export function simularPartida({ semilla, estrategia, horizonte = 20 * 60, cada 
     director,
     aleatorio: crearAleatorio((semilla + 1) >>> 0),
   });
+  if (ajustes.arcanosIniciales?.length) {
+    for (const carta of ajustes.arcanosIniciales) jardin.adquirirArcano(carta);
+    jardin.empezarCiclo();
+  }
   const jugador = crearAleatorio((semilla + 2) >>> 0);
   const dt = SIMULACION.paso;
   const pasos = Math.round(horizonte / dt);
@@ -91,7 +97,7 @@ export function simularPartida({ semilla, estrategia, horizonte = 20 * 60, cada 
             nivelesExperimentales.set(obtenida.id, nivel);
             carta = { ...obtenida, invertida: ajustes.invertirTarot, nivel };
           }
-          jardin.adquirirArcano(carta);
+          if (!ajustes.omitirEfectos?.includes(carta.id)) jardin.adquirirArcano(carta);
           arcanos.push({ pregunta: vista.id, ...carta });
           tarot.cerrar(vista);
           director.finalizarTarot(premio);
@@ -99,8 +105,11 @@ export function simularPartida({ semilla, estrategia, horizonte = 20 * 60, cada 
       }
     } else {
       const genera = director.generaEnergia();
-      avanzar(estado, dt, efectos.energia(dt, genera, director.enCombate(), ajustes.energia));
-      registro.generada(efectos.generacion(genera, ajustes.energia) * dt);
+      const produccion = efectos.generacion(genera, ajustes.energia);
+      const neta = efectos.energia(dt, genera, director.enCombate(), ajustes.energia);
+      avanzar(estado, dt, neta);
+      registro.generada(produccion * dt);
+      registro.consumida((produccion - neta) * dt);
       espera += dt;
       if (espera >= cada) {
         espera = 0;

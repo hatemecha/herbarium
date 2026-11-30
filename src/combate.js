@@ -54,6 +54,8 @@ export function crearCombate({
 
   function crear(x, y, tipo = tipoEnemigo) {
     const enemigo = crearEnemigo({ x, y, tipo, desfase: aleatorio() * 0.5 });
+    const desvio = jardin.desvio();
+    if (desvio) enemigo.desvioTarot = { ...desvio, queda: desvio.duracion, carreraHasta: desvio.duracion + 2 };
     enemigos.push(enemigo);
     alAparecer?.(tipo.id);
     return enemigo;
@@ -84,9 +86,31 @@ export function crearCombate({
     return null;
   }
 
-  function destruirPlanta(planta) {
-    jardin.destruir(planta, true);
+  function destruirPlanta(planta, porEnemigo = true) {
+    jardin.destruir(planta, porEnemigo);
     evento({ tipo: 'muerte-planta', ...posicionDe(planta), central: planta === jardin.central, planta: planta.id });
+    if (!porEnemigo || !planta.tipo.comprable) return;
+    const explosion = jardin.explosion();
+    if (!explosion?.dano) return;
+    const origen = posicionDe(planta);
+    evento({ tipo: 'torre', ...origen });
+    for (const enemigo of enemigos) {
+      if (enemigo.muerto || distancia(origen.x, origen.y, enemigo.x, enemigo.y) > 2) continue;
+      evento({ tipo: 'impacto-torre', aplicado: Math.min(enemigo.vida, explosion.dano) });
+      enemigo.vida -= explosion.dano;
+      enemigo.destello = visual.destello;
+      if (enemigo.vida <= 0) matar(enemigo);
+    }
+    if (!explosion.aliada) return;
+    for (let y = planta.celda.y - 1; y <= planta.celda.y + 1; y++) {
+      for (let x = planta.celda.x - 1; x <= planta.celda.x + 1; x++) {
+        const vecina = plantaViva(x, y);
+        if (!vecina?.tipo.comprable) continue;
+        vecina.vida = Math.max(0, vecina.vida - explosion.aliada);
+        vecina.destello = visual.destello;
+        if (!vecina.vida) destruirPlanta(vecina, false);
+      }
+    }
   }
 
   function posicionDe(planta) {
@@ -101,6 +125,10 @@ export function crearCombate({
     enemigo.mordidas += 1;
     const aplicado = Math.min(objetivo.vida, (tipo.dano + extra) * jardin.multiplicadorMordida(objetivo));
     objetivo.vida -= aplicado;
+    if (objetivo.tipo.comprable && objetivo.vida <= objetivo.vidaMax / 2 && !enemigo.frenoTarot) {
+      const freno = jardin.freno();
+      if (freno?.proporcion) enemigo.frenoTarot = { ...freno, hasta: tiempo + freno.duracion };
+    }
     objetivo.destello = visual.destello;
     evento({ tipo: 'mordida', ...posicionDe(objetivo), central: objetivo === jardin.central,
       planta: objetivo.id, enemigo: tipo.id, dano: aplicado, lado: enemigo.ladoEntrada });
@@ -156,8 +184,17 @@ export function crearCombate({
       const dx = destino.x - enemigo.x;
       const dy = destino.y - enemigo.y;
       const d = Math.hypot(dx, dy);
-      const ux = dx / (d || 1);
-      const uy = dy / (d || 1);
+      let ux = dx / (d || 1);
+      let uy = dy / (d || 1);
+      const desvio = enemigo.desvioTarot;
+      if (desvio?.queda > 0) {
+        if (desvio.queda === desvio.duracion) evento({ tipo: 'luna', x: enemigo.x, y: enemigo.y });
+        [ux, uy] = [-uy * desvio.sentido, ux * desvio.sentido];
+      }
+      if (desvio) {
+        desvio.queda -= dt;
+        desvio.carreraHasta -= dt;
+      }
       const bloqueo = plantaViva(
         Math.floor(enemigo.x + ux * ALCANCE_DE_BLOQUEO),
         Math.floor(enemigo.y + uy * ALCANCE_DE_BLOQUEO),
@@ -180,7 +217,10 @@ export function crearCombate({
           const dy = planta.celda.y + 0.5 - enemigo.y;
           if (!planta.muerta && dx * dx + dy * dy <= regla.alcance ** 2) reduccion = Math.max(reduccion, regla.reduccion);
         }
-        const velocidad = enemigo.tipo.velocidad * enemigo.factorMarcha * (1 - reduccion);
+        const freno = enemigo.frenoTarot;
+        if (freno?.hasta > tiempo) reduccion = Math.max(reduccion, freno.proporcion);
+        const carrera = desvio && desvio.queda <= 0 && desvio.carreraHasta > 0 ? desvio.carrera : 0;
+        const velocidad = enemigo.tipo.velocidad * enemigo.factorMarcha * (1 - reduccion) * (1 + carrera);
         tiempoRalentizado += reduccion > 0 ? dt : 0;
         enemigo.ralentizado = reduccion > 0;
         if (enemigo.ralentizado && !antesRalentizado) evento({ tipo: 'control', x: enemigo.x, y: enemigo.y });
@@ -193,7 +233,7 @@ export function crearCombate({
       }
     }
 
-    if (enemigo.objetivo) {
+    if (enemigo.objetivo && !enemigo.objetivo.muerta) {
       enemigo.tiempoEnObjetivo += dt;
       enemigo.cooldown -= dt;
       if (enemigo.cooldown <= 0) morder(enemigo, enemigo.objetivo);
@@ -232,7 +272,7 @@ export function crearCombate({
       planta.enfriamiento = Math.max(0, planta.enfriamiento - dt);
 
       const origen = centroDe(planta);
-      const objetivo = masCercano(origen, base.alcance);
+      const objetivo = masCercano(origen, jardin.alcance(planta.tipo, planta.celda));
       if (!objetivo) continue;
 
       if (planta.tipo.area) {
@@ -240,7 +280,7 @@ export function crearCombate({
         const ataque = jardin.ataque(planta);
         planta.enfriamiento = ataque.intervalo;
         planta.disparar(0, 0, visual.disparo, 0);
-        evento({ tipo: 'esporas', ...origen });
+        evento({ tipo: 'esporas', ...origen, alcance: ataque.alcance });
         for (const enemigo of enemigos) {
           if (!enemigo.muerto && distancia(origen.x, origen.y, enemigo.x, enemigo.y) <= ataque.alcance) {
             impactar(enemigo, { dano: ataque.dano, ux: 0, uy: 0, planta: planta.id });
@@ -352,7 +392,8 @@ export function crearCombate({
           crear(orden.x, orden.y, catalogoEnemigos[orden.id]).ladoEntrada = orden.lado;
         }
         if (director.enRecompensa()) {
-          jardin.cerrarInvasion();
+          const curada = jardin.cerrarInvasion();
+          if (curada) evento({ tipo: 'curacion', ...posicionDe(curada) });
           return;
         }
       } else if (!aparecio && tiempo >= aparicion) {

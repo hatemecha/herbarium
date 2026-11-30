@@ -1,5 +1,7 @@
 # Etapa 09 · Tarot
 
+Informe histórico del primer corte. Para la versión con la baraja completa, ver [Tarot completo](BETA.md).
+
 El resultado de Tarot está habilitado en la ruleta. El primer corte contiene El Mago, La Emperatriz, El Emperador, El Ermitaño, La Muerte, La Templanza, El Diablo y La Estrella en ambas orientaciones. Las otras catorce firmas quedan definidas en el motor y fuera del sorteo. Las 120 preguntas originales se leen directamente de `preguntas.json`.
 
 ## Selección y acumulación

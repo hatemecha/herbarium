@@ -19,7 +19,7 @@ src/combate.js          enemigos, disparos, reflejo, eventos, derrota
 src/oleadas.js          director, presupuesto, presión variable y fases
 src/recompensas.js      sorteo con semilla independiente y protección contra rachas
 src/tarot.js            selección reproducible, preguntas, afinidad, tensión y mazo
-src/efectosTarot.js     parámetros de arcanos y composición para el jardín
+src/efectosTarot.js     composición, eventos y consultas efectivas del jardín
 src/interfazTarot.js    ritual, mazo y fichas de descubrimientos
 src/interfazOleadas.js  presentación raster del resultado
 src/audio/diseno.js     síntesis original y partitura editable
@@ -66,6 +66,8 @@ assets/fonts/           Terminus y su OFL
 5. Selección, colocación y animación del catálogo avanzan con el mismo `dt`.
 
 Si `document.hidden` es verdadero, se cancela el frame y no se simula. Al volver, el acumulador se pone a 0: no hay salto ni doble bucle. Verificado con `visibilitychange` forzado; no con una pestaña oculta de verdad, que headless no permite.
+
+El montaje traduce eventos de juego e interfaz a señales de audio. La mezcla y la música corren en su propio reloj, por lo que el ritual puede sonar con el combate detenido. El simulador de Node conserva sus módulos y generadores independientes del audio. Los buses, el desbloqueo y el manejo de voz se detallan en [AUDIO.md](AUDIO.md).
 
 Con la central muerta (`derrota()`), el paso cambia de función:
 

@@ -158,13 +158,16 @@ export function crearRenderer({ tablero, salida, roles, frames }) {
     ctxColor.putImageData(mapa, 0, 0);
   }
 
-  function esquinas(casilla, color, alfa, margen = 0) {
+  function bordeCasilla(casilla, color, alfa, margen = 0) {
     const { x, y } = tablero.origen(casilla.x, casilla.y);
-    const ladoMarca = celda - 1 + margen * 2;
+    const izquierda = x - margen;
+    const arriba = y - margen;
+    const lado = celda + margen * 2;
     ctxLuminosa.fillStyle = rgb(color, alfa);
-    for (const [dx, dy] of [[0, 0], [ladoMarca - 2, 0], [0, ladoMarca], [ladoMarca - 2, ladoMarca]]) {
-      ctxLuminosa.fillRect(x - margen + dx, y - margen + dy, 3, 1);
-    }
+    ctxLuminosa.fillRect(izquierda, arriba, lado, 1);
+    ctxLuminosa.fillRect(izquierda, arriba + lado - 1, lado, 1);
+    ctxLuminosa.fillRect(izquierda, arriba + 1, 1, lado - 2);
+    ctxLuminosa.fillRect(izquierda + lado - 1, arriba + 1, 1, lado - 2);
   }
 
   function dibujarAlcance(alcance, t, reducido) {
@@ -523,11 +526,11 @@ export function crearRenderer({ tablero, salida, roles, frames }) {
       if (gesto) {
         const color = gesto.tipo === 'invalida' ? roles.petalo
           : gesto.tipo === 'plantada' ? roles.ambiental : roles.marca;
-        esquinas(gesto.celda, color, reducido ? 0.8 : gesto.intensidad,
+        bordeCasilla(gesto.celda, color, reducido ? 0.8 : gesto.intensidad,
           reducido ? 0 : Math.floor((1 - gesto.intensidad) * 3));
       }
       if (pulsoCentro > 0 && central.opacidad > 0) {
-        esquinas(central.celda, roles.marcaSuave, reducido ? 0.4 : pulsoCentro * 0.65,
+        bordeCasilla(central.celda, roles.marcaSuave, reducido ? 0.4 : pulsoCentro * 0.65,
           reducido ? 0 : Math.floor((1 - pulsoCentro) * 3));
       }
       if (vista) {
@@ -536,9 +539,9 @@ export function crearRenderer({ tablero, salida, roles, frames }) {
       }
       if (retiro) {
         for (const planta of plantas) {
-          if (!planta.muerta && planta !== central) esquinas(planta.celda, roles.marcaSuave, 0.38);
+          if (!planta.muerta && planta !== central) bordeCasilla(planta.celda, roles.marcaSuave, 0.38);
         }
-        if (retiro.celda) esquinas(retiro.celda, retiro.valido ? roles.energiaUI : roles.petalo, 0.85);
+        if (retiro.celda) bordeCasilla(retiro.celda, retiro.valido ? roles.energiaUI : roles.petalo, 0.85);
       }
       for (const marca of marcas) {
         const estilo = estiloMarca(marca.tipo, roles);

@@ -1,4 +1,4 @@
-import { BALANCE, FEEDBACK, PALA, PARTICULAS, SIMULACION, TABLERO } from './config.js';
+import { FEEDBACK, PALA, PARTICULAS, SIMULACION, TABLERO } from './config.js';
 import { crearAleatorio, semillaNueva } from './aleatorio.js';
 import { crearCamara } from './camara.js';
 import { COMPRABLES, ENEMIGOS, PLANTAS } from './catalogo.js';
@@ -22,7 +22,7 @@ import { alinearSalida, cargarFuentePixel, colocarSalida, crearRotulo, INTERLINE
 import { apagar, crearEstado, avanzar } from './estado.js';
 import { crearRegistro } from './metricas.js';
 import { crearJardin } from './jardin.js';
-import { asegurarVariables, crearRoles, leerPaleta, rgb } from './paleta.js';
+import { aplicarPaleta, asegurarVariables, crearRoles, guardarPaleta, leerPaleta, preferenciaPaleta, rgb } from './paleta.js';
 import { crearDirector } from './oleadas.js';
 import { crearParticulas } from './particulas.js';
 import { crearReloj } from './reloj.js';
@@ -105,15 +105,18 @@ function crearPartida(dom, roles, frames, reducido, alDerrota, descubrimientos, 
   { recompensas, alTarot } = {}) {
   const tablero = crearMundo();
   const semilla = semillaNueva();
+  let efectos;
   const director = crearDirector({
     tablero,
     aleatorio: crearAleatorio(semilla),
     semilla,
     recompensas,
+    alPreparar: () => efectos?.ciclo(),
+    extraAviso: () => efectos?.aviso() ?? 0,
   });
   const aleatorioVisual = crearAleatorio((semilla + 1) >>> 0);
   const estado = crearEstado();
-  const efectos = crearEfectosTarot(estado);
+  efectos = crearEfectosTarot(estado, semilla);
   const registro = crearRegistro();
   const comienzo = performance.now();
   let tiempoPremios = 0;
@@ -206,10 +209,10 @@ function crearPartida(dom, roles, frames, reducido, alDerrota, descubrimientos, 
       actualizarEnergia();
       if (planta.id !== 'central') {
         if (planta.costePagado) audio.sonar('plantar');
-        registro.gastada(planta.costePagado, planta.id);
+        if (planta.costePagado) registro.gastada(planta.costePagado, planta.id);
         inspeccion = null;
         marcar('plantada', planta.celda);
-        pulso(dom.energia, 'compra', FEEDBACK.gesto);
+        if (planta.costePagado) pulso(dom.energia, 'compra', FEEDBACK.gesto);
         if (!reducido.matches) particulas.rafaga(planta.nucleo.x, planta.nucleo.y, 9, { familia: 'brote', color: roles.hojaBrillo });
       }
     },
@@ -248,6 +251,7 @@ function crearPartida(dom, roles, frames, reducido, alDerrota, descubrimientos, 
   });
   const tactil = window.matchMedia('(pointer: coarse)');
   const catalogo = crearCatalogoUI({
+    alCambiarHerramientas: () => tarotUI?.ajustar(),
     contenedor: dom.campo,
     tipos: COMPRABLES,
     animadores,
@@ -355,7 +359,7 @@ function crearPartida(dom, roles, frames, reducido, alDerrota, descubrimientos, 
     canvas: dom.canvas,
     catalogo: catalogo.elemento,
     camara,
-    habilitado: operable,
+    habilitado: () => operable() || (derrotaAvisada && habilitado() && !tarotUI?.abierta()),
     alMoverVista() {
       trayecto = null;
       colocacion.salir();
@@ -516,12 +520,18 @@ function crearPartida(dom, roles, frames, reducido, alDerrota, descubrimientos, 
         render.destello(x + ev.ux * 3, y + ev.uy * 3, 12, roles.ambiental, estado.tiempo);
         particulas.rafaga(x, y, 5, { familia: 'reflejo', color: roles.ambiental, ux: ev.ux, uy: ev.uy });
       } else if (ev.tipo === 'esporas') {
-        render.destello(x, y, BALANCE.hongo.alcance * celda, roles.hongoLuz, estado.tiempo);
-        particulas.rafaga(x, y, 14, { familia: 'espora', color: roles.hongoLuz, radio: BALANCE.hongo.alcance * celda });
+        render.destello(x, y, ev.alcance * celda, roles.hongoLuz, estado.tiempo);
+        particulas.rafaga(x, y, 14, { familia: 'espora', color: roles.hongoLuz, radio: ev.alcance * celda });
       } else if (ev.tipo === 'aterrizaje') {
         particulas.rafaga(x, y + 4, 2, { familia: 'gesto', color: roles.tierra });
       } else if (ev.tipo === 'atraccion') {
         particulas.rafaga(x, y, 2, { familia: 'control', color: roles.ambiental });
+      } else if (ev.tipo === 'curacion') {
+        particulas.rafaga(x, y, 7, { familia: 'brote', color: roles.hojaBrillo });
+      } else if (ev.tipo === 'torre' || ev.tipo === 'luna') {
+        particulas.rafaga(x, y, ev.tipo === 'torre' ? 10 : 3, {
+          familia: 'reflejo', color: ev.tipo === 'torre' ? roles.bocaBrillo : roles.campanaLuz,
+        });
       } else if (ev.tipo === 'control') {
         particulas.rafaga(x, y, 3, { familia: 'control', color: roles.campanaLuz });
       } else if (ev.tipo === 'mordida') {
@@ -541,6 +551,10 @@ function crearPartida(dom, roles, frames, reducido, alDerrota, descubrimientos, 
 
   function simular(dt) {
     if (tarotUI.abierta()) return;
+    if (derrotaAvisada) {
+      seleccion.actualizar(dt);
+      return;
+    }
     if (director.enRecompensa()) {
       tiempoPremios += dt;
       presentarPremio(dt);
@@ -554,8 +568,11 @@ function crearPartida(dom, roles, frames, reducido, alDerrota, descubrimientos, 
     if (caida) {
       apagar(estado, dt);
     } else {
-      registro.generada(efectos.generacion(genera) * dt);
-      const genero = avanzar(estado, dt, efectos.energia(dt, genera, director.enCombate()));
+      const generada = efectos.generacion(genera) * dt;
+      const neta = efectos.energia(dt, genera, director.enCombate());
+      registro.generada(generada);
+      registro.consumida(generada - neta * dt);
+      const genero = avanzar(estado, dt, neta);
       if (genero) {
         actualizarEnergia();
         if (estado.tiempo - energiaSonora >= 19) {
@@ -583,6 +600,8 @@ function crearPartida(dom, roles, frames, reducido, alDerrota, descubrimientos, 
     combate.actualizar(dt);
     procesarEventos();
     if (!resultadoFinal && combate.derrota()) {
+      colocacion.cancelar();
+      cancelarPala();
       resultadoFinal = {
         activo: combate.tiempo(),
         total: Math.max(combate.tiempo() + tiempoPremios, (performance.now() - comienzo) / 1000),
@@ -592,6 +611,7 @@ function crearPartida(dom, roles, frames, reducido, alDerrota, descubrimientos, 
         retiradas, recuperada,
         eliminados: registro.datos.insectosEliminados,
         generada: registro.datos.energiaGenerada,
+        consumida: registro.datos.energiaGastada + registro.datos.energiaConsumida,
         premios: { ...premios },
       };
     }
@@ -650,7 +670,7 @@ function crearPartida(dom, roles, frames, reducido, alDerrota, descubrimientos, 
     const seleccionada = seleccion.seleccionada();
     const planta = seleccionada && tablero.ocupante(seleccionada.x, seleccionada.y);
     const tipo = vista ? PLANTAS[vista.tipoId] : planta?.tipo;
-    const radio = tipo?.area?.alcance ?? tipo?.ralentiza?.alcance ?? tipo?.ataque?.alcance ?? tipo?.atraccion;
+    const radio = tipo && (jardin.alcance(tipo, vista?.puntero ?? planta?.celda) ?? tipo.ralentiza?.alcance ?? tipo.atraccion);
     const muestra = vista ? vista.valido && vista.puntero : seleccionada;
     const alcance = muestra && (radio || tipo?.reflejo) && { ...muestra, radio, tipo: tipo.id };
     const vistaOleada = director.vista();
@@ -659,7 +679,8 @@ function crearPartida(dom, roles, frames, reducido, alDerrota, descubrimientos, 
     const aviso = !combate.derrota() && director.aviso();
     if (aviso && !avisoVisual) {
       audio.sonar('aviso');
-      anunciarOleada('Se acerca una oleada');
+      const frente = efectos.aviso() && director.frenteInicial();
+      anunciarOleada(frente ? 'Primer frente: ' + frente : 'Se acerca una oleada');
     }
     avisoVisual = aviso;
     if (faseVisual !== fase && !combate.derrota()) {
@@ -667,7 +688,11 @@ function crearPartida(dom, roles, frames, reducido, alDerrota, descubrimientos, 
         audio.sonar(vistaOleada.fase === 'combate' ? 'oleada' : 'cierre');
         pulsoCentro = FEEDBACK.oleada;
         anunciarOleada(vistaOleada.fase === 'combate' ? `Oleada ${vistaOleada.numero}` : 'Oleada superada');
-      } else if (faseVisual.endsWith(':recompensa')) texto(dom.evento, '');
+      } else if (faseVisual.endsWith(':recompensa')) {
+        const ciclo = efectos.mensajeCiclo();
+        if (ciclo) anunciarOleada(ciclo);
+        else texto(dom.evento, '');
+      }
       faseVisual = fase;
     }
     const activa = colocacion.tipoActivo();
@@ -676,7 +701,12 @@ function crearPartida(dom, roles, frames, reducido, alDerrota, descubrimientos, 
     ]));
     const caido = combate.derrota();
     if (caido && dom.evento.textContent) texto(dom.evento, '');
-    const panelId = caido ? null : activa ?? consulta ?? inspeccion;
+    const panelId = activa ?? consulta ?? inspeccion;
+    const previa = activa && vista?.puntero && vista.valido && jardin.condicionCompra(vista.puntero);
+    const consecuencias = previa && [
+      previa.fragilidad && 'Nace al ' + Math.round((1 - previa.fragilidad) * 100) + '% de vida',
+      previa.rearme && 'Rearme de ' + previa.rearme + ' s',
+    ].filter(Boolean).join(' · ');
 
     render.dibujar({
       region: camara.region(),
@@ -715,7 +745,7 @@ function crearPartida(dom, roles, frames, reducido, alDerrota, descubrimientos, 
       reducido: reducido.matches,
       panel: panelId,
       herramienta: usandoPala ? (retiroVista?.energia == null ? 'Elegí una planta para retirar.'
-        : `Recuperás ${retiroVista.energia} de energía.`) : (planta && !panelId ? textoFicha(planta, jardin.ataque(planta)) : null),
+        : `Recuperás ${retiroVista.energia} de energía.`) : (consecuencias || (planta && !panelId ? textoFicha(planta, jardin.ataque(planta)) : null)),
       palaActiva: usandoPala,
       bloqueado: caido || director.enRecompensa(),
       contemplando: caido,
@@ -744,6 +774,7 @@ function crearPartida(dom, roles, frames, reducido, alDerrota, descubrimientos, 
       tarotUI.ajustar();
     },
     derrota: () => combate.derrota(),
+    abrirMazo: origen => tarotUI.consultar(origen),
     cancelarGestos() { gestos.cancelar(); cancelarPala(); },
     seleccion,
     desdePantalla,
@@ -764,7 +795,19 @@ function crearPartida(dom, roles, frames, reducido, alDerrota, descubrimientos, 
 
 export function montarHerbario(contenedor, opciones = {}) {
   asegurarVariables();
-  const roles = crearRoles(leerPaleta());
+  const coloresOriginales = leerPaleta(contenedor);
+  const acentosOriginales = ['--brand', '--spark'].map(propiedad => [
+    propiedad, contenedor.style.getPropertyValue(propiedad), contenedor.style.getPropertyPriority(propiedad),
+  ]);
+  function vestirPaleta(id) {
+    aplicarPaleta(contenedor, id);
+    if (id === 'original') for (const [propiedad, valor, prioridad] of acentosOriginales) {
+      contenedor.style.setProperty(propiedad, valor, prioridad);
+    }
+  }
+  let paletaActiva = preferenciaPaleta();
+  vestirPaleta(paletaActiva);
+  const roles = crearRoles(leerPaleta(contenedor));
   const dom = construirDom(contenedor);
   const audio = crearAudio();
   const gestosAudio = new AbortController();
@@ -783,7 +826,7 @@ export function montarHerbario(contenedor, opciones = {}) {
   const reducido = matchMedia('(prefers-reduced-motion: reduce)');
   const medio = TABLERO.celda / 2;
   const camara = crearCamara(TABLERO.celda, { centroMundo: { x: medio, y: medio } });
-  const derrota = crearDerrota(dom.escenario, () => reiniciar());
+  const derrota = crearDerrota(dom.escenario, () => reiniciar(), evento => partida.abrirMazo(evento.currentTarget));
 
   let raf = 0;
   let ultimo = 0;
@@ -803,6 +846,20 @@ export function montarHerbario(contenedor, opciones = {}) {
       if (anterior === 'catalogo' && nueva !== anterior) audio.sonar('herbarioCerrar');
       if (nueva === 'catalogo' && anterior !== nueva) audio.sonar('herbarioAbrir');
       audio.fase(nueva === 'catalogo' ? 'herbario' : 'pausa');
+    },
+    paletaActiva: () => paletaActiva,
+    coloresOriginales,
+    alElegirPaleta(id) {
+      if (id === paletaActiva) return;
+      paletaActiva = id;
+      vestirPaleta(id);
+      guardarPaleta(id);
+      Object.assign(roles, crearRoles(leerPaleta(contenedor)));
+      const nuevos = construirFrames(roles);
+      for (const [tipo, direcciones] of Object.entries(frames)) {
+        for (const [i, cuadros] of direcciones.entries()) cuadros.splice(0, cuadros.length, ...nuevos[tipo][i]);
+      }
+      ajustar();
     },
     caido: () => partida.derrota(),
     alAbrir() {
@@ -947,6 +1004,7 @@ export function montarHerbario(contenedor, opciones = {}) {
       document.removeEventListener('visibilitychange', alVisibilidad);
       contenedor.replaceChildren();
       contenedor.classList.remove('herbario', 'herbario-en-pausa');
+      vestirPaleta('original');
     },
   };
 }
