@@ -33,7 +33,7 @@ function dibujarCarta(ctx, carta, roles, t, reducido, consultada, apaisada) {
   ctx.clearRect(0, 0, ancho, alto);
   ctx.globalAlpha = 1;
 
-  pintarMarco(ctx, ancho, alto, rgb(roles.terreno, 0.76), rgb(borde));
+  pintarMarco(ctx, ancho, alto, rgb(roles.terreno), rgb(borde));
   if (carta.boton.matches(':focus-visible')) {
     ctx.fillStyle = rgb(roles.tintaUI);
     ctx.fillRect(4, 4, 6, 1);
@@ -210,7 +210,7 @@ export function crearCatalogoUI({ contenedor, tipos, animadores, roles, alElegir
     const destello = hayDestello(pulso, reducido);
     const borde = activa || destello ? roles.energiaUI : enfocada ? roles.tintaUI : roles.cuadricula;
     ctx.clearRect(0, 0, ANCHO_HERRAMIENTA, ALTO_HERRAMIENTA);
-    pintarMarco(ctx, ANCHO_HERRAMIENTA, ALTO_HERRAMIENTA, rgb(roles.terreno, 0.76), rgb(borde));
+    pintarMarco(ctx, ANCHO_HERRAMIENTA, ALTO_HERRAMIENTA, rgb(roles.terreno), rgb(borde));
     if (enfocada) {
       ctx.fillStyle = rgb(roles.tintaUI);
       ctx.fillRect(4, 4, 6, 1);

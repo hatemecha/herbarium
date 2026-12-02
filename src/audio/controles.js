@@ -38,7 +38,13 @@ export function crearControlesAudio(seccion, audio, roles) {
       audio.configurar({ [id]: entrada.valueAsNumber / 100 });
       ajustar();
     });
-    return function ajustarFila(valor, dpr) {
+    function alinear(dpr) {
+      nombrePixel.alinear();
+      cifraPixel.alinear();
+      alinearSalida(lienzo, dpr);
+    }
+
+    function ajustarFila(valor, dpr) {
       const porcentaje = Math.round(valor * 100);
       if (entrada.valueAsNumber !== porcentaje) entrada.value = String(porcentaje);
       entrada.setAttribute('aria-valuetext', porcentaje + '%');
@@ -67,8 +73,9 @@ export function crearControlesAudio(seccion, audio, roles) {
         entrada.style.setProperty('--pulgar-sonido', `${5 * k / dpr}px`);
         presentar(origen, lienzo);
       }
-      alinearSalida(lienzo, dpr);
-    };
+    }
+
+    return { ajustar: ajustarFila, alinear };
   });
 
   function actualizarInterruptor(activo = audio.ajustes().activo) {
@@ -82,7 +89,14 @@ export function crearControlesAudio(seccion, audio, roles) {
     const ajustes = audio.ajustes();
     const dpr = window.devicePixelRatio || 1;
     actualizarInterruptor(ajustes.activo);
-    filas.forEach((ajustar, i) => ajustar(ajustes[NIVELES[i][0]], dpr));
+    filas.forEach((fila, i) => fila.ajustar(ajustes[NIVELES[i][0]], dpr));
+    alinear();
+  }
+
+  function alinear() {
+    if (seccion.hidden) return;
+    const dpr = window.devicePixelRatio || 1;
+    filas.forEach(fila => fila.alinear(dpr));
   }
 
   interruptor.addEventListener('click', () => {
@@ -91,5 +105,5 @@ export function crearControlesAudio(seccion, audio, roles) {
     if (activo) audio.activar();
     actualizarInterruptor(activo);
   });
-  return { ajustar, actualizarInterruptor };
+  return { ajustar, alinear, actualizarInterruptor };
 }

@@ -4,34 +4,30 @@ import { leerPaleta, rgb } from '../paleta.js';
 export const ANCHO_TAROT = 32;
 export const ALTO_TAROT = 48;
 const rasteres = new Map();
-
 const mezclar = (a, b, t) => a.map((v, i) => Math.round(v + (b[i] - v) * t));
 
-// Las formas se escriben sobre la grilla lógica. El dibujo nunca pasa por un trazado suavizado.
-function taller(ctx, paleta) {
-  const papel = mezclar(paleta.ink, paleta.bg, .10);
-  const marca = mezclar(mezclar(paleta.bg, paleta.brand, .59), papel, .20);
-  const chispa = mezclar(mezclar(paleta.bg, paleta.spark, .43), papel, .20);
-  const tonos = {
-    N: paleta.bg, S: mezclar(paleta.bg, papel, .13), M: mezclar(paleta.bg, marca, .67),
-    R: marca, P: mezclar(marca, papel, .51), H: papel,
-    V: chispa, L: mezclar(chispa, papel, .57), A: mezclar(paleta.bg, papel, .38),
+export function tintasTarot({ bg, ink, brand, spark }) {
+  const papel = mezclar(ink, bg, .08);
+  const vino = mezclar(bg, brand, .42);
+  const oro = mezclar(bg, spark, .44);
+  return {
+    noche: bg, cielo: mezclar(bg, ink, .075), lejano: mezclar(bg, ink, .17),
+    piedra: mezclar(bg, ink, .32), plata: mezclar(bg, ink, .58), papel,
+    vino, rosa: mezclar(vino, brand, .68), rubor: mezclar(brand, papel, .51),
+    musgo: mezclar(bg, spark, .18), oro, luz: mezclar(oro, papel, .66),
   };
-  const tintas = Object.fromEntries(Object.entries(tonos).map(([id, color]) => [id, rgb(color)]));
-  // Las guías de composición se expresan en medios píxeles para poder ajustar bordes.
-  // Cada primitiva resuelve su geometría directamente en 32 × 48.
+}
+
+function pincel(ctx, paleta) {
+  const tintas = Object.fromEntries(Object.entries(tintasTarot(paleta)).map(([id, color]) => [id, rgb(color)]));
   function r(tono, x, y, w = 1, h = 1) {
     ctx.fillStyle = tintas[tono];
-    const izquierda = Math.floor(x / 2), arriba = Math.floor(y / 2);
-    ctx.fillRect(izquierda, arriba, Math.max(1, Math.round((x + w) / 2) - izquierda),
-      Math.max(1, Math.round((y + h) / 2) - arriba));
+    ctx.fillRect(x, y, w, h);
   }
   function p(tono, puntos) {
-    const vertices = puntos.split(' ').map(par => par.split(',').map(valor => Number(valor) / 2));
-    const minimo = Math.min(...vertices.map(([, y]) => y));
-    const maximo = Math.max(...vertices.map(([, y]) => y));
-    ctx.fillStyle = tintas[tono];
-    for (let y = Math.floor(minimo); y < Math.ceil(maximo); y++) {
+    const vertices = puntos.split(' ').map(par => par.split(',').map(Number));
+    const ys = vertices.map(([, y]) => y);
+    for (let y = Math.min(...ys); y < Math.max(...ys); y++) {
       const cruces = [];
       for (let i = 0; i < vertices.length; i++) {
         const [a, b] = vertices[i];
@@ -41,339 +37,403 @@ function taller(ctx, paleta) {
       cruces.sort((a, b) => a - b);
       for (let i = 0; i < cruces.length; i += 2) {
         const x = Math.ceil(cruces[i] - .5);
-        ctx.fillRect(x, y, Math.ceil(cruces[i + 1] - .5) - x, 1);
+        r(tono, x, y, Math.ceil(cruces[i + 1] - .5) - x);
       }
     }
   }
-  function e(tono, x, y, ancho, alto = ancho) {
-    x = Math.floor(x / 2); y = Math.floor(y / 2);
-    ancho = Math.floor(ancho / 2); alto = Math.floor(alto / 2);
-    if (!alto) {
-      ctx.fillStyle = tintas[tono];
-      ctx.fillRect(x - ancho, y, 2 * ancho + 1, 1);
-      return;
-    }
-    ctx.fillStyle = tintas[tono];
-    for (let dy = -alto; dy <= alto; dy++) {
-      const radio = Math.floor(ancho * Math.sqrt(1 - (dy / alto) ** 2));
-      ctx.fillRect(x - radio, y + dy, radio * 2 + 1, 1);
-    }
-  }
-  function l(tono, x, y, finX, finY, grosor = 1) {
-    x = Math.floor(x / 2); y = Math.floor(y / 2);
-    finX = Math.floor(finX / 2); finY = Math.floor(finY / 2);
-    grosor = Math.max(1, Math.floor(grosor / 2));
-    const dx = Math.abs(finX - x), dy = -Math.abs(finY - y);
-    const sx = x < finX ? 1 : -1, sy = y < finY ? 1 : -1;
+  function l(tono, x, y, a, b) {
+    const dx = Math.abs(a - x), dy = -Math.abs(b - y);
+    const sx = x < a ? 1 : -1, sy = y < b ? 1 : -1;
     let error = dx + dy;
-    ctx.fillStyle = tintas[tono];
     while (true) {
-      ctx.fillRect(x, y, grosor, grosor);
-      if (x === finX && y === finY) break;
+      r(tono, x, y);
+      if (x === a && y === b) return;
       const doble = 2 * error;
       if (doble >= dy) { error += dy; x += sx; }
       if (doble <= dx) { error += dx; y += sy; }
     }
   }
-  function estrella(tono, x, y, tam) {
-    const centro = tam <= 4 ? 1 : 2;
-    p(tono, `${x},${y-tam} ${x+centro},${y-centro} ${x+tam},${y} ${x+centro},${y+centro} ${x},${y+tam} ${x-centro},${y+centro} ${x-tam},${y} ${x-centro},${y-centro}`);
+  function d(tono, x, y, radioX, radioY = radioX) {
+    for (let dy = -radioY; dy <= radioY; dy++) {
+      const ancho = Math.floor(radioX * Math.sqrt(1 - (dy / radioY) ** 2));
+      r(tono, x - ancho, y + dy, ancho * 2 + 1);
+    }
   }
-  function hoja(tono, x, y, lado) {
-    p(tono, `${x},${y} ${x+lado*2},${y-5} ${x+lado*8},${y-7} ${x+lado*7},${y-2} ${x+lado*3},${y+1}`);
+  function estrella(tono, x, y, radio = 2) {
+    r(tono, x - radio, y, radio * 2 + 1);
+    r(tono, x, y - radio, 1, radio * 2 + 1);
+    if (radio > 2) r(tono, x - 1, y - 1, 3, 3);
   }
-  return { r, p, e, l, estrella, hoja };
+  return { r, p, l, d, estrella };
 }
 
-function marco({ r, p }) {
-  p('A', '6,0 58,0 64,6 64,90 58,96 6,96 0,90 0,6');
-  p('N', '8,2 56,2 62,8 62,88 56,94 8,94 2,88 2,8');
-  for (const x of [6, 54]) for (const y of [6, 86]) {
-    r('M', x, y, 4, 2);
-    r('M', x, y, 2, 4);
+function marco({ p, r }) {
+  p('piedra', '2,0 30,0 32,2 32,46 30,48 2,48 0,46 0,2');
+  p('noche', '2,1 30,1 31,2 31,46 30,47 2,47 1,46 1,2');
+  for (const x of [2, 27]) for (const y of [2, 45]) {
+    r('oro', x, y, 3);
+    r('musgo', x + 1, y + (y === 2 ? 1 : -1));
   }
 }
 
-// Cada escena nace de la pareja de signos que la distingue a tamaño de juego.
+function cordillera({ r, p }, tono = 'lejano') {
+  p(tono, '2,31 7,22 12,28 19,19 27,27 30,24 30,44 2,44');
+  p('cielo', '2,33 10,28 15,34 21,27 27,31 30,28 30,44 2,44');
+  r('lejano', 2, 42, 28, 2);
+}
+
+function perfil({ r, p }, x, y, sentido = 1) {
+  p('plata', `${x-2},${y-2} ${x+2},${y-2} ${x+2},${y+2} ${x+1},${y+3} ${x-1},${y+3} ${x-2},${y+1}`);
+  r('papel', x - 1, y - 1, 3, 2);
+  r('papel', x + sentido * 2, y);
+  r('noche', x + sentido, y - 1);
+}
+
+// Escenas originales a resolución nativa. Las figuras y atributos se leen primero como masas.
 const escenas = [
-  // El Loco: viajero con atado y perro, un paso sobre el precipicio.
-  ({ r, p, e, l, estrella }) => {
-    estrella('L', 47, 22, 5);
-    p('S', '7,65 11,54 17,48 26,53 34,46 44,54 57,49 57,69 7,69');
-    p('M', '7,72 25,70 39,65 47,68 37,75 34,86 27,90 7,90');
-    p('V', '7,70 24,67 40,64 47,67 38,70 28,72 7,75');
-    l('P', 14, 38, 39, 54, 2); e('R', 15, 33, 6, 5); r('H', 14, 30, 3);
-    p('R', '25,44 31,41 40,48 36,59 22,59 25,51 21,47');
-    l('P',35,48,42,44,2); l('V',43,44,46,39,2); r('H',44,37,4,3);
-    p('P', '27,45 31,44 33,47 31,56 25,56');
-    p('H', '26,36 29,31 34,32 35,35 38,37 34,38 33,41 28,41');
-    p('M', '24,39 25,32 29,27 35,28 38,32 31,32 28,36 28,40'); l('H', 29, 59, 36, 66, 3); l('P', 25, 58, 20, 68, 3);
-    r('N', 36, 67, 6, 2); p('H', '10,68 11,61 16,60 18,56 20,59 19,64 17,65 17,69 15,69 14,65 12,69');
-    r('N', 17, 60, 1); l('H', 11, 63, 8, 59);
+  // El Loco · el viajero, la flor blanca y el perro al borde del precipicio.
+  (a) => {
+    const { r, p, l, d } = a;
+    cordillera(a); d('luz', 24, 10, 4); r('papel', 23, 8, 3, 2);
+    p('piedra', '2,38 11,37 20,34 24,36 20,40 17,40 15,44 2,44');
+    p('oro', '2,37 11,36 21,34 24,36 13,39 2,39');
+    l('vino', 6, 15, 21, 24); p('rosa', '4,14 8,13 10,17 7,20 4,18');
+    p('vino', '11,22 15,19 19,20 22,25 19,30 12,33 8,29');
+    p('rosa', '15,20 19,20 20,25 16,29 10,31 12,27');
+    perfil(a, 17, 16); p('oro', '13,15 15,12 19,12 19,14 16,15 13,17');
+    l('rubor', 19, 23, 24, 21); l('musgo', 24, 22, 25, 18);
+    r('papel', 24, 17, 3, 2); r('luz', 25, 18);
+    l('plata', 14, 31, 12, 35); l('papel', 18, 29, 19, 34); r('noche', 18, 35, 4);
+    p('papel', '4,35 4,31 7,32 9,28 11,30 10,33 8,34 7,37 5,37');
+    l('plata', 5, 33, 3, 30); r('noche', 9, 30);
   },
-  // El Mago: la vara en alto y los instrumentos dispuestos sobre el altar.
-  ({ r, p, e, l }) => {
-    e('M', 27, 18, 6, 4); e('M', 37, 18, 6, 4);
-    e('N', 27, 18, 3, 2); e('N', 37, 18, 3, 2);
-    l('L', 22, 49, 39, 26, 3);
-    p('R', '22,61 20,53 23,43 26,37 29,37 30,42 32,39 35,41 33,48 30,53 30,61');
-    p('P', '22,51 27,39 29,39 27,46 30,45 33,42 34,44 29,52 27,56 23,56');
-    p('S', '16,65 21,55 31,58 34,65');
-    r('A', 9, 69, 46, 5); r('P', 9, 68, 46, 2); r('M', 12, 74, 4, 9); r('M', 47, 74, 4, 9);
-    p('L', '12,56 21,56 20,61 18,63 18,66 20,67 13,67 15,66 15,63 13,61');
-    r('H', 26, 65, 13, 2); r('P', 36, 62, 2, 6);
-    e('R', 47, 63, 6, 4); e('P', 47, 62, 3, 2);
+  // El Mago · vara elevada, altar e instrumentos.
+  (a) => {
+    const { r, p, l, d } = a;
+    p('musgo', '2,39 5,20 7,24 8,37 24,37 26,23 29,19 30,44 2,44');
+    d('piedra', 13, 10, 3, 2); d('piedra', 19, 10, 3, 2);
+    r('noche', 12, 10, 2); r('noche', 18, 10, 2);
+    perfil(a, 16, 17); r('vino', 13, 14, 5);
+    p('vino', '11,23 14,19 18,19 22,25 22,38 10,38');
+    p('rosa', '16,20 19,20 21,27 19,36 12,36 15,28');
+    p('papel', '14,21 17,22 17,32 14,37 12,37 14,29');
+    l('rubor', 12, 23, 8, 16); l('papel', 8, 16, 8, 9);
+    l('plata', 20, 25, 23, 32); r('papel', 22, 31, 2, 2);
+    r('oro', 4, 36, 24, 2); r('vino', 5, 38, 22, 6); r('rosa', 6, 39, 20);
+    l('plata', 14, 34, 21, 34); r('papel', 16, 33, 1, 3);
+    p('luz', '7,31 12,31 11,34 10,34 10,35 8,35'); d('oro', 24, 34, 2, 1);
+    r('rubor', 5, 43, 2); r('rubor', 26, 43, 2);
   },
-  // La Sacerdotisa: un umbral de pilares gemelos guarda el rollo bajo la luna.
-  ({ r, p, e, hoja }) => {
-    r('S', 17, 21, 30, 49);
-    p('R', '17,25 29,21 25,37 21,47 17,51'); p('M', '47,25 35,21 39,37 43,47 47,51');
-    p('P', '17,25 25,22 22,33 19,44 17,46');
-    for (const [x, tono] of [[10,'A'],[46,'H']]) {
-      r(tono,x,25,8,45); r('P',x-2,22,12,3); r('P',x-2,70,12,3);
-      r('S',x+3,28,2,39);
+  // La Sacerdotisa · velo, rollo, pilares y luna creciente.
+  (a) => {
+    const { r, p, l, d } = a;
+    r('vino', 8, 11, 16, 23);
+    p('rosa', '8,11 14,11 13,19 10,26 8,31');
+    p('piedra', '24,11 19,11 20,18 22,24 24,27');
+    for (const [x, color, sombra] of [[4, 'piedra', 'lejano'], [24, 'plata', 'piedra']]) {
+      r(color, x, 13, 4, 26); r(sombra, x + 2, 15, 2, 21);
+      r(color, x - 1, 11, 6, 2); r(color, x - 1, 39, 6, 2);
     }
-    e('L',32,43,10,9); e('S',29,38,9,8);
-    p('H','20,58 38,58 43,62 40,68 21,68 18,65');
-    r('A',21,60,15,2); r('A',22,64,12,2); e('R',40,63,4,4); e('S',40,63,2);
-    hoja('V',31,78,-1); hoja('V',32,78,1); r('P',29,78,6,2);
+    p('lejano', '10,22 13,18 19,18 22,23 21,30 24,42 7,42 11,30');
+    p('plata', '12,21 14,20 14,30 12,35 11,41 8,41 12,30');
+    p('piedra', '17,20 20,21 21,31 23,41 16,41 17,33');
+    perfil(a, 16, 16);
+    p('papel', '12,15 12,12 14,12 16,9 18,12 20,12 20,15 18,14 14,14');
+    r('luz', 16, 12);
+    l('plata', 13, 22, 11, 29); l('rubor', 20, 23, 20, 30);
+    p('papel', '12,28 21,29 20,33 11,32'); r('oro', 13, 30, 6);
+    d('luz', 20, 40, 4, 3); d('piedra', 22, 38, 4, 3);
+    r('lejano', 4, 43, 24);
   },
-  // La Emperatriz: trigo y granada madura alrededor del signo de Venus.
-  ({ r, p, e, l, hoja }) => {
-    for (const [x,y,s] of [[12,77,1],[19,80,-1],[45,80,1],[51,75,-1]]) {
-      l('V',x,y,x,32,2);
-      for (const alto of [38,45,52]) hoja('L',x,alto,s);
-      hoja('V',x,y-4,-s);
-    }
-    p('L','22,34 20,25 27,28 32,20 37,28 44,25 42,34');
-    p('M','21,49 25,42 32,44 40,42 45,49 47,59 43,67 32,76 21,67 17,58');
-    p('R','21,49 26,46 32,48 39,46 43,50 43,59 39,65 32,69 24,64 21,59');
-    e('H',32,54,6); e('R',32,54,3);
-    r('H',30,59,4,8); r('H',27,63,10,2);
-    for (const [x,y] of [[24,50],[39,50],[23,57],[39,58],[26,63],[36,64]]) r('P',x,y,2,2);
-  },
-  // El Emperador: corona pesada sobre el trono de piedra y sus carneros.
-  ({ r, p, e, l }) => {
-    p('S','8,64 17,38 29,55 41,36 56,64 56,80 8,80');
-    p('A','17,56 17,37 24,31 40,31 47,37 47,56 52,58 52,77 12,77 12,58');
-    p('S','23,54 23,40 27,36 37,36 41,40 41,55 37,60 27,60');
-    p('M','24,53 40,53 43,61 40,67 24,67 21,61');
-    p('R','26,54 38,54 40,60 26,63 24,60');
-    for (const x of [16,48]) {
-      e('P',x,58,6,6); e('S',x,56,4,4); e('P',x,56,2,2);
-      r('A',x-3,62,6,8);
-    }
-    p('L','22,26 21,18 27,22 32,16 37,22 43,18 42,26');
-    r('H',24,26,16,2); r('M',30,23,4,3);
-    r('P',10,77,44,3); l('M',15,74,49,74,2);
-  },
-  // El Hierofante: mitra de tres coronas y llaves cruzadas sobre el altar.
-  ({ r, p, e, l }) => {
-    for (const x of [10, 50]) {
-      r('S',x,24,4,48); r('A',x-2,23,8,3); r('A',x-2,72,8,3);
-    }
-    p('P','21,49 21,39 25,39 25,31 29,31 29,23 32,20 35,23 35,31 39,31 39,39 43,39 43,49');
-    r('R',22,44,20,3); r('M',25,36,14,3); r('R',29,29,6,2);
-    p('M','24,49 28,49 26,56 21,63 19,60'); p('M','36,49 40,49 45,60 43,63 38,56');
-    for (const [x,fin] of [[19,44],[45,20]]) {
-      e('L',x,66,5); e('N',x,66,2); l('L',x,66,fin,82,3); r('L',fin-2,79,4,4);
+  // La Emperatriz · trono entre trigo y bosque, cetro y escudo.
+  (a) => {
+    const { r, p, l, d } = a;
+    p('musgo', '2,34 2,12 6,9 8,14 11,7 13,14 15,31 20,31 23,10 26,7 30,15 30,44 2,44');
+    p('vino', '8,19 13,16 21,16 24,20 25,39 7,39');
+    p('plata', '9,21 16,20 21,24 20,31 25,38 22,41 8,41 6,37 11,29');
+    p('papel', '14,21 17,21 20,25 17,33 20,39 11,39 13,33 12,27');
+    perfil(a, 16, 17); r('oro', 13, 13, 7, 2); r('luz', 13, 12); r('luz', 16, 11); r('luz', 19, 12);
+    l('oro', 23, 16, 21, 31); d('luz', 23, 16, 2);
+    d('rosa', 24, 36, 3, 2); l('rubor', 24, 36, 24, 39); r('rubor', 23, 38, 3);
+    for (const [x, y] of [[4, 34], [7, 39], [10, 35], [24, 41], [27, 36], [29, 40]]) {
+      l('oro', x, y, x - 1, 43); r('luz', x, y, 1, 2);
     }
   },
-  // Elección y vínculo: dos brotes confluyen bajo el ángel que abre las alas.
-  ({ r, p, l, e, hoja }) => {
-    p('M','8,33 12,23 19,29 25,30 32,26 39,30 45,29 52,23 56,33 49,43 38,46 32,41 26,46 15,43');
-    p('R','12,28 17,33 25,34 28,39 20,40 15,37');
-    p('P','52,28 47,33 39,34 36,39 44,40 49,37');
-    e('L',32,24,7,7); e('N',32,24,5,5);
-    p('H','30,24 34,24 36,30 33,35 31,35 28,30');
-    l('V',16,76,23,65,2); l('V',23,65,30,59,2);
-    l('L',48,76,41,65,2); l('L',41,65,34,59,2);
-    hoja('V',19,72,-1); hoja('L',44,72,1);
-    hoja('R',25,64,-1); hoja('P',39,64,1);
-    p('H','32,57 28,53 30,49 32,51 34,49 36,53');
-    r('M',12,79,13,2); r('M',39,79,13,2);
-  },
-  // Dirección: dos esfinges se oponen y un solo eje las lleva adelante.
-  ({ r, p, e, l, estrella }) => {
-    p('M','10,31 15,20 49,20 54,31 47,35 44,32 38,35 32,32 26,35 20,32 14,35');
-    for (const x of [18,32,46]) estrella('P',x,26,3);
-    r('A',14,32,2,21); r('A',48,32,2,21);
-    p('A','25,49 24,41 29,35 35,35 40,41 39,49 35,53 29,53');
-    p('P','25,42 29,37 34,37 36,41 32,41 30,46 26,46');
-    r('N',28,43,11,2); r('P',33,48,3,3);
-    p('M','15,53 49,53 46,63 18,63'); r('P',15,53,34,2);
-    for (const [x,tono] of [[14,'A'],[49,'P']]) {
-      e('M',x,64,5,6); e('N',x,64,3,4); r(tono,x-3,63,7,2);
-    }
-    p('A','8,77 9,70 14,69 21,72 24,67 29,67 30,74 33,76 30,79 26,79 25,84 10,84');
-    p('H','56,77 55,70 50,69 43,72 40,67 35,67 34,74 31,76 34,79 38,79 39,84 54,84');
-    r('P',24,70,4,2); r('S',36,70,4,2); l('M',12,80,23,80,2); l('A',41,80,52,80,2);
-  },
-  // Fuerza: una mano abierta calma al león. El infinito corona el gesto.
-  ({ r,p,e,l }) => {
-    e('R',27,24,5,4); e('R',35,24,5,4); e('N',27,24,3,2); e('N',35,24,3,2);
-    l('V',48,67,52,55,2); l('V',52,55,49,49,2); e('L',48,48,3);
-    p('V','31,58 43,58 50,65 49,76 46,82 40,82 42,74 35,75 33,82 27,82 28,73 23,67');
-    p('M','16,52 22,46 32,47 38,52 41,61 36,70 33,75 26,74 23,71 17,69 14,61');
-    p('R','18,53 23,48 30,49 36,53 38,61 33,64 30,70 24,70 26,64 21,59');
-    p('L','22,52 26,52 27,57 24,57 21,60 18,61 17,66 13,67 11,64 13,61 15,59 16,55');
-    p('H','13,64 19,64 20,66 16,69 12,68'); r('N',14,62,3,2); r('S',18,57,2,2);
-    p('H','7,38 16,39 23,44 30,44 34,46 33,49 26,48 22,51 18,49 14,45 7,45');
-    p('P','7,43 13,43 18,46 22,47 26,46 25,49 21,51 17,49 13,46 7,46');
-  },
-  // El Ermitaño: figura sola, farol y bastón en la cumbre.
-  ({ r,p,e,l,estrella }) => {
-    p('S','7,75 19,68 27,69 34,62 44,68 57,65 57,84 7,84');
-    p('A','35,33 43,29 49,37 49,53 53,73 48,80 24,79 30,63 30,46');
-    p('P','36,34 44,33 46,38 45,51 46,66 43,75 34,76 35,60 32,54');
-    p('N','35,37 42,36 45,39 43,47 38,49 34,45'); r('H',37,41,4,4);
-    p('P','34,47 38,49 31,57 25,58 22,54 29,52');
-    r('A',17,45,6,3); r('M',14,49,12,15); r('L',16,51,8,11); r('S',18,53,4,7); estrella('H',20,56,3);
-    l('H',49,49,49,80,2); r('P',47,49,4,2);
-  },
-  // Fortuna: la rueda gira bajo la esfinge, mientras una serpiente desciende.
-  ({ r,p,e,l }) => {
-    p('P','21,27 24,22 28,22 28,17 33,15 37,18 36,22 41,25 45,28');
-    p('A','22,27 26,24 35,24 40,27'); r('M',31,17,4,2); l('L',37,24,44,15,2);
-    e('M',32,51,20); e('P',32,51,18); e('N',32,51,15);
-    const radios = [[32,37],[46,51],[32,65],[18,51],[22,41],[42,41],[22,61],[42,61]];
-    for (const [x,y] of radios) l('A',32,51,x,y,2);
-    e('L',32,51,5); e('N',32,51,2);
-    p('R','9,37 14,41 13,50 10,56 12,64 17,69 16,73 11,71 7,65 7,55 10,47 10,43');
-    p('V','47,72 52,67 53,59 50,53 51,44 55,41 58,43 54,46 54,52 57,59 56,69 52,75');
-    r('H',9,39,2,2); r('L',54,43,2,2);
-  },
-  // La Justicia: balanza al mismo nivel atravesada por una espada vertical.
-  ({ r,p,e,l }) => {
-    r('S',13,24,3,54); r('S',48,24,3,54);
-    r('H',15,37,34,2); e('L',32,38,4);
-    for(const x of [18,46]) {
-      l('P',x,38,x-8,61); l('P',x,38,x+8,61);
-      p('L',`${x-9},61 ${x+9},61 ${x+6},65 ${x+2},67 ${x-3},67 ${x-7},65`);
-    }
-    p('H','32,17 36,24 35,62 29,62 28,24');
-    r('A',32,27,2,33); r('R',24,62,16,4); r('P',29,66,6,10); r('M',31,68,2,8); e('L',32,77,4);
-  },
-  // El Colgado: un solo tobillo sujeto, pierna cruzada y halo bajo el árbol.
-  ({ r,p,e,l,hoja }) => {
-    r('M',9,24,46,5); r('S',12,28,4,54); r('S',48,28,4,54);
-    for(const x of [13,25,43]) hoja('V',x,25,1);
-    l('L',32,28,32,37,2);
-    p('H','29,36 34,36 35,53 42,47 46,49 42,56 34,62 26,58 30,51');
-    p('R','26,54 36,55 41,64 36,70 28,70 23,65');
-    p('M','25,58 28,62 27,67 24,67 20,64 23,59'); p('M','38,58 43,63 41,67 35,69 34,65');
-    e('L',32,73,10,9); e('N',32,73,8,7); e('P',32,72,5,6); r('H',27,69,10,3); r('S',28,73,8,2);
-  },
-  // La Muerte: calavera, guadaña y un brote donde termina el asta.
-  ({ r,p,e,l,hoja }) => {
-    p('M','8,32 15,21 29,17 46,21 56,32 43,27 28,25 17,29 10,39');
-    p('H','9,31 15,23 28,19 44,21 53,28 43,25 29,23 17,27 11,35');
-    l('P',46,26,22,77,3);
-    p('S','17,77 19,53 25,42 38,42 45,57 48,78');
-    e('H',31,50,12,12); p('P','21,54 41,54 39,60 38,65 25,65 24,59');
-    e('N',26,50,3,4); e('N',36,50,3,4); p('N','29,57 32,53 34,57');
-    r('N',26,60,11); for(const x of [27,30,33,36]) r('M',x,61,1,3);
-    l('V',43,82,43,71,2); hoja('V',43,78,-1); hoja('L',43,79,1); e('R',43,70,3);
-  },
-  // Mesura: el agua sale de una vasija inclinada y alcanza la segunda sin derramarse.
-  ({ r,p,e,l }) => {
-    p('M','11,30 17,24 27,25 32,31 29,38 23,39 20,48 11,47 7,41');
-    p('R','13,29 18,27 24,28 26,32 21,35 18,43 12,43 10,39');
-    p('H','22,26 31,30 30,34 21,31'); p('S','24,28 29,30 28,32 23,30');
-    l('P',12,41,18,42,2); l('P',14,36,18,37,2);
-    l('H',29,34,35,43,2); l('H',35,43,37,52,2); l('H',37,52,42,61,2);
-    l('V',34,42,38,53,2); r('L',40,55,2,3);
-    p('P','30,64 52,64 53,70 49,77 33,77 29,71'); r('H',28,62,26,2);
-    r('A',32,67,18,2); r('A',34,73,14,2); e('M',54,71,5,5); e('N',54,71,2,2);
-    r('S',22,81,33,2); r('V',38,80,8,2);
-  },
-  // El Diablo: cuernos grandes, ojos y dos cadenas que acaban en aros.
-  ({r,p,e,l})=>{
-    p('M','19,41 13,39 9,28 11,19 17,29 23,33 32,30 41,33 47,29 53,19 55,28 51,39 45,41 46,53 40,59 32,64 24,59 18,53');
-    p('R','19,40 13,36 11,28 17,34 24,37 31,34 41,37 47,34 53,28 51,36 45,40 44,48 39,54 33,55 27,53 21,49');
-    p('P','22,42 30,44 28,48 23,47'); p('P','42,42 34,44 36,48 41,47');
-    r('N',25,45,3);r('N',36,45,3);
-    p('N','25,53 32,57 39,53 37,58 32,60 27,58');r('H',28,55,2);r('H',34,55,2);
-    for(const lado of [-1,1]){
-      for(let i=0;i<4;i++){const x=32+lado*(4+5*i), y=63+3*i; e('A',x,y,3,4);e('N',x,y,1,2);}
-      const x=32+lado*19;e('P',x,78,6);e('N',x,78,4);
+  // El Emperador · montaña, trono de piedra y carneros.
+  (a) => {
+    const { r, p, l, d } = a;
+    cordillera(a, 'piedra');
+    p('piedra', '8,16 24,16 25,27 28,29 26,42 6,42 4,29 7,27');
+    r('plata', 8, 18, 16); r('lejano', 7, 36, 18, 5);
+    perfil(a, 16, 17); p('papel', '13,16 17,16 19,20 18,23 14,21'); r('oro', 13, 13, 7, 2);
+    p('vino', '10,24 13,22 20,22 23,26 20,34 22,40 9,40 12,33');
+    p('rosa', '13,23 16,24 17,29 14,34 13,39 10,39 12,32');
+    r('plata', 12, 39, 3, 3); r('plata', 19, 38, 3, 4);
+    l('oro', 6, 22, 9, 36); r('luz', 5, 23, 4); d('oro', 23, 29, 2);
+    for (const x of [6, 25]) {
+      d('plata', x, 28, 3, 2); d('lejano', x, 28, 1); r('papel', x, 30, 1, 2);
     }
   },
-  // La Torre: rayo en diagonal, corona arrancada y piedra hendida.
-  ({r,p,e,l})=>{
-    p('A','22,37 41,37 40,79 45,84 19,84 23,79');
-    p('P','24,39 29,39 29,80 22,81 25,77');
-    for(const y of [48,56,65,74]) {r('S',23,y,17);r('S',31+(y%3),y,1,6);}
-    r('N',32,62,5,10);r('M',33,63,3,8);
-    p('L','57,17 43,34 50,34 34,52 34,45 26,58 31,40 26,40 43,24 38,24');
-    p('R','17,27 22,25 23,30 27,23 30,28 34,25 32,35 17,35');
-    for(const [x,y] of [[13,31],[18,43],[46,47],[49,58],[15,61],[46,72]]) r('R',x,y,2,3);
-    p('M','16,46 19,48 17,54 13,57 12,53'); p('M','49,60 54,63 52,71 48,67');
-  },
-  // Renovación: ocho puntas dominan el cielo, dos vertidos riegan tierra y estanque.
-  ({r,p,e,l,estrella,hoja})=>{
-    estrella('L',32,30,15); l('L',23,21,40,38,2); l('L',23,38,40,21,2); e('H',32,30,4);
-    for (const [x,y] of [[15,22],[49,22],[14,34],[50,34],[16,47],[48,47],[32,12]]) estrella('P',x,y,2);
-    p('M','8,73 20,69 33,70 39,75 34,81 13,83 8,80');
-    r('P',12,77,12,2); r('P',21,73,12,2); r('P',22,80,7,2);
-    p('R','14,58 22,53 29,55 30,59 25,63 17,65');
-    p('P','40,54 47,53 54,58 53,63 45,63 40,59');
-    l('H',27,59,23,64,2); l('P',23,64,20,73,2);
-    l('L',44,60,48,67,2); l('L',48,67,46,73,2);
-    l('V',48,82,47,70,2); hoja('V',48,78,-1); hoja('L',47,75,1);
-  },
-  // La Luna: cuarto creciente, dos animales y un sendero de agua.
-  ({r,p,e,l,estrella})=>{
-    e('P',32,33,17);e('N',26,27,15);e('M',39,38,2,4);r('M',43,35,3);estrella('H',20,23,3);
-    r('A',11,49,9,19);r('A',44,49,9,19);
-    for(const x of [11,44]) {r('P',x,48,9,2);r('P',x,45,2,4);r('P',x+7,45,2,4);r('N',x+3,53,2,5);}
-    p('M','7,76 15,68 22,67 30,61 35,62 43,67 51,65 57,72 57,83 7,83');
-    p('P','30,63 36,62 31,68 39,74 37,84 24,84 33,75 27,69');
-    for(const [x,c] of [[17,'N'],[48,'L']]) {
-      p(c,`${x-6},78 ${x-5},71 ${x-2},69 ${x-2},65 ${x},60 ${x+2},64 ${x+5},63 ${x+4},68 ${x+1},70 ${x+4},78 ${x+1},78 ${x-1},74 ${x-3},78`);
+  // El Hierofante · gesto de bendición, cruz y dos acólitos.
+  (a) => {
+    const { r, p, l } = a;
+    p('lejano', '5,39 5,17 11,8 21,8 27,17 27,39');
+    p('noche', '9,34 9,18 13,11 19,11 23,18 23,34');
+    r('piedra', 5, 14, 2, 27); r('piedra', 25, 14, 2, 27);
+    p('vino', '11,23 14,19 19,19 23,26 22,36 10,36');
+    p('rosa', '14,21 18,22 18,33 21,36 12,36');
+    r('papel', 15, 24, 2, 10);
+    perfil(a, 16, 18);
+    p('oro', '12,15 13,12 14,12 14,10 17,9 19,12 20,15'); r('luz', 14, 14, 5);
+    l('rubor', 12, 25, 10, 21); r('papel', 9, 18, 2, 3);
+    l('oro', 23, 12, 23, 31); for (const y of [14, 16, 18]) r('luz', 21, y, 5);
+    for (const x of [9, 23]) {
+      perfil(a, x, 37, x > 16 ? -1 : 1); r('piedra', x-2, 38, 5, 6);
     }
-    r('S',23,82,19,5); e('R',32,83,3,4);
-    l('R',28,83,25,78,2); l('R',36,83,39,78,2);
-    r('H',24,77,3,2); r('H',38,77,3,2);
+    l('oro', 13, 42, 18, 39); l('plata', 18, 42, 13, 39);
   },
-  // El Sol: disco con cara, rayos anchos y girasoles.
-  ({r,p,e,l,hoja})=>{
-    for(const [x,y] of [[32,14],[49,20],[55,34],[53,48],[46,58],[32,63],[17,58],[10,47],[9,33],[16,20]]) l('R',32,38,x,y,2);
-    e('M',32,38,18); e('L',32,38,15);
-    p('P','20,38 23,31 28,27 38,28 43,33 43,41 39,48 28,51 22,46');
-    p('S','29,29 36,30 38,34 38,37 42,40 38,41 38,46 34,49 29,49 32,45 30,42');
-    r('M',33,34,4,2); r('L',33,42,4,2);
-    for(const [x,y] of [[14,70],[26,73],[43,68],[51,76]]) {
-      l('V',x,y,x,y+12);hoja('V',x,y+9,x>32?-1:1);e('L',x,y,5);e('M',x,y,2);
+  // Los Enamorados · dos figuras, árbol y ángel.
+  (a) => {
+    const { r, p, l, d } = a;
+    cordillera(a); d('oro', 16, 12, 7, 6);
+    p('vino', '16,23 11,20 6,20 3,15 3,10 9,12 13,15 19,15 23,12 29,10 28,16 24,21 20,21');
+    l('rosa', 4, 12, 12, 18); l('rubor', 27, 12, 21, 18);
+    perfil(a, 16, 14); p('papel', '14,16 18,16 19,19 17,23 13,22');
+    l('plata', 15, 17, 9, 20); l('plata', 17, 17, 23, 20);
+    for (const [x, tono] of [[8, 'rubor'], [24, 'papel']]) {
+      perfil(a, x, 29, x < 16 ? 1 : -1);
+      p(tono, `${x-1},31 ${x+2},31 ${x+3},37 ${x+2},42 ${x-2},42 ${x-1},37 ${x-2},34`);
+      l('piedra', x, 36, x, 42);
+    }
+    l('musgo', 4, 27, 4, 41); r('oro', 2, 29, 4, 2); r('rosa', 5, 28);
+    l('rubor', 10, 33, 13, 36); l('papel', 22, 33, 19, 35);
+  },
+  // El Carro · dos esfinges enfrentadas bajo el dosel.
+  (a) => {
+    const { r, p, l, d, estrella } = a;
+    p('lejano', '2,30 2,22 5,22 5,18 7,18 7,23 25,23 25,17 28,17 28,22 30,22 30,42 2,42');
+    p('piedra', '6,13 10,9 23,9 27,13 27,16 6,16');
+    estrella('luz', 12, 12, 1); estrella('papel', 22, 12, 1); r('plata', 7, 16, 1, 19); r('plata', 25, 16, 1, 19);
+    perfil(a, 16, 20); r('oro', 13, 16, 7, 2);
+    p('vino', '9,27 13,22 19,22 24,27 23,34 9,34'); r('rubor', 12, 24, 8, 3);
+    p('piedra', '6,29 26,29 24,37 8,37'); r('oro', 8, 30, 16);
+    d('noche', 8, 37, 3, 2); d('noche', 23, 37, 3, 2);
+    for (const [x, claro, sombra] of [[8, 'plata', 'lejano'], [23, 'papel', 'piedra']]) {
+      d(sombra, x, 41, 5, 2); r(claro, x - 4, 36, 4, 5); r(claro, x - 3, 35, 3);
+      r('noche', x - 2, 37); r(claro, x - 2, 42, 6);
     }
   },
-  // Despertar: se ve primero la trompeta con pendón y luego los sepulcros abiertos.
-  ({r,p,e,l})=>{
-    p('M','10,28 14,21 21,25 30,23 34,29 28,35 20,39 13,35');
-    p('R','13,25 17,28 24,27 27,29 21,34 16,33');
-    p('A','24,31 39,36 49,33 55,34 51,48 44,43 36,40 23,36');
-    p('H','24,31 39,36 49,33 55,34 53,38 48,37 39,39 23,34');
-    p('R','34,39 43,42 41,54 37,50 33,51'); r('H',36,43,5,2); r('H',38,42,2,5);
-    for (const [x,y] of [[16,69],[32,59],[48,68]]) {
-      r('M',x-7,y+11,14,6); r('A',x-7,y+11,14,2); r('S',x-5,y+13,10,2);
-      e('P',x,y,3,3); r('P',x-2,y+3,5,8);
-      l('P',x-3,y+7,x-6,y-1,2); l('P',x+2,y+7,x+6,y-1,2);
-    }
-    l('L',51,50,55,53,2); r('P',46,52,2,4);
+  // La Fuerza · una mujer contiene con calma la boca del león.
+  (a) => {
+    const { r, p, l, d } = a;
+    cordillera(a, 'musgo');
+    d('piedra', 12, 10, 3, 2); d('piedra', 18, 10, 3, 2);
+    r('noche', 11, 10, 2); r('noche', 17, 10, 2);
+    perfil(a, 14, 17); r('oro', 11, 14, 7);
+    p('plata', '10,23 13,20 17,20 18,27 17,32 21,42 6,42 11,30');
+    p('papel', '13,21 16,21 16,28 14,34 16,41 9,41 12,33');
+    r('musgo', 10, 29, 7, 2); r('rosa', 13, 29, 3);
+    l('rubor', 16, 22, 23, 27); l('papel', 13, 24, 22, 30);
+    p('vino', '17,35 18,30 21,25 26,24 29,28 28,34 25,37 29,39 27,42 18,42');
+    p('oro', '23,26 26,25 28,28 26,30 24,30 23,32 21,30');
+    r('noche', 26, 27); r('luz', 22, 29, 3); l('rosa', 27, 34, 29, 32);
   },
-  // El Mundo: figura en movimiento dentro de la guirnalda de cuatro guardianes.
-  ({r,p,e,l,hoja})=>{
-    e('M',32,47,21,32);e('V',32,47,19,29);e('N',32,47,16,26);
-    for(const [x,y,s] of [[24,23,-1],[39,22,1],[43,33,1],[46,45,1],[44,61,1],[39,72,1],[25,75,-1],[17,63,-1],[16,49,-1],[17,34,-1]]) hoja('L',x,y,s);
-    p('P','8,23 8,17 12,15 16,17 16,22 14,26 11,26'); r('N',12,19,2,2);
-    p('P','48,19 54,15 56,18 54,21 57,23 53,25 48,23'); r('N',52,18,2,2);
-    p('R','8,72 8,67 11,70 15,70 17,67 17,72 15,78 10,78'); r('H',11,75,4,2);
-    p('R','48,69 52,67 57,70 57,76 54,79 49,78 47,75'); r('P',51,72,5,3); r('N',53,73,2,1);
-    p('H','27,31 33,28 36,31 36,34 39,36 35,36 33,40 28,38');r('M',28,30,6,2);
-    p('H','28,40 35,39 38,48 35,56 38,62 35,67 32,66 34,61 30,57 27,61 23,61 26,55 26,48');
-    l('H',29,41,22,48,2);l('H',22,48,18,46,2);l('H',35,41,40,47,2);l('H',40,47,44,43,2);
-    p('R','26,43 34,46 40,49 41,53 35,51 29,50 23,46');p('P','31,49 36,51 34,53 29,51');
-    r('L',18,41,2,8);r('L',44,38,2,8);
+  // El Ermitaño · un anciano alza su farol en una cumbre.
+  (a) => {
+    const { r, p, l, estrella } = a;
+    cordillera(a);
+    p('piedra', '2,39 8,34 16,38 22,33 29,36 30,44 2,44');
+    p('lejano', '9,24 12,17 16,13 20,15 22,21 20,28 24,39 18,43 6,42');
+    p('plata', '16,14 19,15 19,20 16,26 17,31 15,40 9,40 13,28 13,22');
+    p('papel', '18,18 22,18 22,20 21,20 20,24 17,22'); r('noche', 20, 18);
+    l('oro', 10, 21, 8, 42); l('plata', 18, 25, 25, 21);
+    r('piedra', 24, 14, 6, 7); r('vino', 25, 15, 4, 5);
+    estrella('luz', 27, 17, 2); r('papel', 27, 17);
+  },
+  // La Rueda de la Fortuna · rueda, esfinge y criaturas en las cuatro esquinas.
+  (a) => {
+    const { r, p, l, d } = a;
+    for (const [x,y] of [[6,10],[25,10],[6,38],[25,38]]) {
+      p('lejano', `${x-4},${y-2} ${x},${y-1} ${x+4},${y-2} ${x+3},${y+3} ${x},${y+4} ${x-3},${y+3}`);
+      r('plata', x-2, y+1, 5, 2); r('piedra', x, y+1, 1, 2);
+    }
+    d('vino', 16, 25, 10, 11); d('oro', 16, 25, 9, 10); d('noche', 16, 25, 7, 8);
+    for (const [x,y] of [[16,17],[21,19],[23,25],[21,31],[16,33],[11,31],[9,25],[11,19]]) l('piedra', 16, 25, x, y);
+    d('rosa', 16, 25, 3); d('luz', 16, 25, 1);
+    p('plata', '10,15 12,10 15,11 16,8 18,8 19,12 22,14 21,16 11,16');
+    r('papel', 17, 10, 2); l('papel', 19, 12, 23, 8);
+    l('musgo', 8, 23, 5, 29); l('musgo', 5, 29, 7, 33); r('rosa', 24, 27, 3, 2);
+  },
+  // Justicia · una figura entre columnas sostiene espada y balanza.
+  (a) => {
+    const { r, p, l } = a;
+    r('vino', 7, 9, 18, 31); p('rosa', '8,9 14,9 13,18 8,24');
+    r('piedra', 4, 10, 3, 32); r('plata', 25, 10, 3, 32);
+    r('lejano', 3, 41, 26, 2); r('plata', 9, 38, 14, 2);
+    perfil(a, 16, 18); r('oro', 13, 14, 7, 2); r('papel', 16, 14);
+    p('vino', '10,23 13,20 20,20 22,27 22,39 9,39');
+    p('rosa', '13,21 17,22 17,28 14,33 15,39 10,39 12,31');
+    p('oro', '16,22 19,22 20,29 18,38 15,38 16,32');
+    l('rubor', 12, 23, 9, 26); r('papel', 8, 12, 2, 15); r('oro', 6, 23, 6);
+    l('papel', 20, 23, 23, 25); l('oro', 23, 19, 23, 26); r('luz', 19, 21, 9);
+    for (const x of [19, 26]) {
+      l('oro', x, 22, x-1, 26); l('oro', x, 22, x+1, 26); r('luz', x-1, 26, 3);
+    }
+  },
+  // El Colgado · del travesaño vivo cuelga una figura, con una pierna cruzada.
+  (a) => {
+    const { r, p, l, d } = a;
+    l('piedra', 5, 8, 7, 41); l('piedra', 26, 8, 24, 41);
+    r('musgo', 5, 9, 22, 2); r('oro', 7, 8, 19);
+    p('musgo', '4,8 5,5 8,4 7,8'); p('oro', '25,8 26,5 29,4 28,8');
+    l('plata', 16, 10, 16, 14); r('luz', 15, 13, 3, 2);
+    p('vino', '15,14 18,14 18,23 20,26 17,29 13,27 15,22');
+    p('rosa', '16,14 17,15 17,23 16,25 15,24'); l('rubor', 13, 26, 9, 21); l('rosa', 9, 21, 15, 20);
+    p('plata', '13,25 18,25 20,28 20,33 17,35 13,34 11,31');
+    l('piedra', 12, 27, 10, 32); l('piedra', 19, 28, 21, 32);
+    d('oro', 16, 37, 6, 5); d('noche', 16, 37, 5, 4);
+    p('papel', '13,34 18,34 19,37 18,40 15,41 13,38'); r('noche', 15, 37); r('vino', 13, 39, 4, 2);
+  },
+  // La Muerte · jinete, bandera blanca y sol distante.
+  (a) => {
+    const { r, p, l, d } = a;
+    d('luz', 25, 19, 3); r('piedra', 21, 12, 2, 12); r('piedra', 28, 12, 2, 12);
+    p('lejano', '2,33 9,28 16,29 24,24 30,28 30,44 2,44');
+    p('plata', '4,36 6,29 12,27 17,29 21,27 24,22 27,24 26,28 29,31 27,34 24,32 21,37 10,38 7,43 4,43');
+    p('papel', '7,31 12,28 18,31 23,27 24,24 26,26 27,30 23,30 19,34 12,35 7,37');
+    l('piedra', 20, 36, 22, 41); l('plata', 22, 40, 26, 38); r('noche', 26, 28);
+    p('noche', '10,21 13,18 17,20 20,28 18,33 13,32 12,28 8,26');
+    l('piedra', 13, 21, 16, 29); d('papel', 15, 17, 3, 3);
+    r('noche', 14, 17); r('noche', 17, 17); r('piedra', 15, 19, 3);
+    l('oro', 9, 8, 9, 26); p('vino', '9,8 15,6 22,8 21,14 16,13 10,15');
+    d('papel', 16, 10, 2); r('oro', 16, 10);
+  },
+  // La Templanza · un ángel vierte de copa a copa junto a la ribera.
+  (a) => {
+    const { r, p, l, d } = a;
+    cordillera(a, 'musgo'); r('piedra', 3, 40, 26, 2);
+    l('plata', 4, 43, 14, 43); l('luz', 22, 41, 29, 41);
+    p('vino', '13,29 8,24 4,19 4,13 8,15 11,20 17,24 22,19 27,13 28,18 24,25 19,31');
+    l('rosa', 5, 16, 13, 26); l('rubor', 26, 17, 20, 25);
+    d('oro', 16, 13, 5); perfil(a, 16, 15);
+    p('plata', '12,22 15,18 19,19 22,25 20,32 24,39 20,42 9,41 12,34');
+    p('papel', '15,20 18,19 18,27 16,34 19,39 12,40 14,31');
+    p('vino', '15,22 18,22 16,25'); l('rubor', 13, 23, 9, 26); l('plata', 20, 23, 22, 31);
+    p('oro', '5,24 11,24 10,27 6,27'); p('oro', '19,30 25,30 24,33 20,33');
+    l('papel', 10, 25, 14, 27); l('plata', 14, 27, 20, 30);
+  },
+  // El Diablo · figura alada sobre un pedestal y dos personas encadenadas.
+  (a) => {
+    const { r, p, l, estrella } = a;
+    p('lejano', '7,37 9,27 24,27 26,37 25,43 7,43');
+    p('vino', '4,13 9,15 13,19 20,19 25,15 29,13 28,24 24,22 23,28 20,29 12,29 8,23 5,24');
+    l('rosa', 5, 14, 10, 22); l('rosa', 28, 14, 23, 22);
+    p('piedra', '10,20 13,17 19,17 23,21 20,25 21,30 12,30 13,24');
+    p('plata', '12,15 11,8 14,11 16,13 18,12 22,8 21,15 19,19 14,19');
+    r('noche', 13, 15); r('noche', 19, 15); r('papel', 16, 17);
+    estrella('rubor', 16, 8, 2); l('oro', 21, 22, 24, 31); r('rosa', 23, 30, 3, 2);
+    for (const x of [9, 23]) {
+      perfil(a, x, 34, x < 16 ? 1 : -1);
+      p('rubor', `${x-2},36 ${x+2},36 ${x+3},40 ${x+2},44 ${x-2},44`);
+      l('piedra', x, 36, 16, 41);
+    }
+    r('oro', 16, 41);
+  },
+  // La Torre · relámpago, corona arrancada y figuras que caen.
+  (a) => {
+    const { r, p, l, estrella } = a;
+    p('lejano', '2,42 8,33 13,38 21,36 30,42 30,44 2,44');
+    p('piedra', '11,43 12,20 9,17 9,14 21,14 21,18 19,20 21,43');
+    p('plata', '11,16 15,16 15,40 13,43 11,43 12,20'); r('noche', 16, 22, 2, 4); r('noche', 15, 31, 2, 3);
+    l('lejano', 13, 28, 17, 28); l('lejano', 17, 36, 20, 36);
+    p('luz', '26,3 22,9 25,9 17,19 19,12 15,12 21,4');
+    l('papel', 25, 4, 17, 16);
+    p('oro', '7,10 8,6 10,8 12,5 13,8 16,7 14,12'); r('papel', 9, 9, 5);
+    for (const [x,y] of [[20,17],[22,14],[24,18],[10,20],[19,9]]) estrella('rosa', x, y, 1);
+    p('vino', '3,21 7,22 8,28 6,32 3,27'); l('rosa', 5, 23, 8, 27);
+    r('papel', 5, 30, 2, 2); l('plata', 4, 23, 3, 19); l('plata', 6, 24, 8, 21);
+    p('rosa', '24,27 27,25 29,30 27,35 24,33'); l('rubor', 26, 27, 28, 31);
+    r('papel', 25, 34, 2, 2); l('plata', 25, 29, 23, 26); l('plata', 28, 29, 29, 26);
+  },
+  // La Estrella · dos cántaros, una figura arrodillada y ocho estrellas.
+  (a) => {
+    const { r, p, l, estrella } = a;
+    p('musgo', '2,34 8,33 16,36 20,33 30,30 30,44 2,44');
+    p('piedra', '2,37 10,36 17,39 23,41 22,44 2,44');
+    estrella('luz', 16, 11, 4); r('papel', 16, 11);
+    for (const [x,y] of [[5,11],[9,7],[22,7],[27,13],[6,19],[23,19],[26,8]]) estrella('plata', x, y, 1);
+    perfil(a, 17, 23, -1); r('oro', 16, 20, 4, 2);
+    p('rubor', '15,25 19,24 22,30 21,34 17,35 19,38 17,40 11,40 11,38 15,36 15,31');
+    p('papel', '15,25 17,25 18,30 16,34 15,33'); l('papel', 16, 27, 9, 32); l('rubor', 20, 27, 26, 31);
+    p('vino', '7,30 10,32 8,36 5,34'); p('vino', '25,29 28,30 29,34 26,35');
+    l('papel', 7, 34, 5, 40); l('plata', 27, 34, 25, 39);
+    l('plata', 3, 41, 9, 41); l('oro', 24, 40, 29, 40);
+  },
+  // La Luna · torres, perro y lobo, sendero y crustáceo.
+  (a) => {
+    const { r, p, l, d } = a;
+    d('oro', 16, 12, 8, 7); d('luz', 14, 12, 6, 6); d('oro', 18, 11, 4, 5);
+    p('plata', '17,8 17,11 19,12 17,13 17,16 15,15 15,9'); r('noche', 16, 11);
+    for (const x of [4,24]) {
+      r('piedra', x, 19, 4, 13); r('plata', x, 18, 5, 2); r('noche', x+1, 22, 1, 3);
+    }
+    p('musgo', '2,33 9,30 16,32 23,30 30,33 30,44 2,44');
+    p('oro', '14,32 17,30 21,32 17,36 19,40 14,42 11,41 15,37 13,35');
+    p('plata', '4,35 5,30 8,29 9,26 11,24 12,25 11,30 10,34 8,35 6,39 5,39');
+    p('vino', '28,35 27,31 24,30 23,25 21,24 20,27 22,30 22,34 24,35 25,39 27,39');
+    r('papel', 10, 26); r('rubor', 21, 26);
+    r('lejano', 2, 42, 28, 2); d('rosa', 16, 42, 2, 1); l('rubor', 15, 42, 13, 40); l('rubor', 17, 42, 19, 40);
+  },
+  // El Sol · niño, caballo blanco y campo de girasoles.
+  (a) => {
+    const { r, p, l, d, estrella } = a;
+    d('oro', 17, 15, 9, 8); d('luz', 17, 15, 7, 6);
+    for (const [x,y] of [[17,5],[24,7],[28,14],[26,21],[9,21],[6,14],[9,7]]) estrella('oro', x, y, 1);
+    r('piedra', 14, 14); r('piedra', 19, 14); r('oro', 16, 17, 4);
+    r('musgo', 2, 34, 28, 10);
+    for (const x of [5,11,22,27]) {
+      d('oro', x, 31, 2, 2); r('vino', x, 31); r('oro', x, 33, 1, 5);
+    }
+    p('plata', '4,39 7,35 16,34 21,32 23,28 26,29 26,32 29,35 26,37 24,35 21,39 12,40 9,44 7,44');
+    p('papel', '6,38 9,35 16,35 22,33 24,29 26,31 26,34 22,35 20,38 11,39');
+    l('plata', 19, 39, 22, 43); r('noche', 25, 31);
+    perfil(a, 15, 28); p('rubor', '12,30 17,30 18,34 15,36 11,34'); l('papel', 16, 31, 20, 29);
+    l('piedra', 11, 24, 12, 34); p('rosa', '4,24 8,22 12,22 12,28 8,27 4,29');
+  },
+  // El Juicio · trompeta del ángel y figuras que emergen.
+  (a) => {
+    const { r, p, l, d } = a;
+    cordillera(a);
+    p('vino', '4,12 9,14 14,19 19,18 24,14 28,10 27,19 23,23 20,23 17,25 11,22 7,20');
+    l('rubor', 26, 14, 21, 21); l('rosa', 5, 14, 12, 20);
+    d('oro', 15, 12, 5); perfil(a, 15, 13);
+    p('papel', '12,16 17,16 18,21 15,25 11,22'); l('plata', 15, 17, 20, 18);
+    l('luz', 17, 15, 26, 21); p('oro', '23,19 28,18 29,24 25,23'); r('papel', 21, 21, 4, 5);
+    r('vino', 22, 22, 1, 3); r('vino', 21, 23, 3);
+    for (const [x,y,tono] of [[7,35,'plata'],[16,31,'papel'],[25,35,'rubor']]) {
+      perfil(a, x, y); r(tono, x-1, y+2, 3, 6);
+      l(tono, x-1, y+3, x-4, y-2); l(tono, x+1, y+3, x+4, y-2);
+      r('piedra', x-4, y+7, 9, 2);
+    }
+  },
+  // El Mundo · figura danzante, guirnalda y los cuatro testigos.
+  (a) => {
+    const { r, p, l, d } = a;
+    d('musgo', 16, 24, 11, 18); d('noche', 16, 24, 9, 15);
+    for (const [x,y] of [[14,7],[20,8],[24,12],[26,19],[26,27],[23,36],[17,41],[12,40],[8,36],[6,30],[5,23],[7,14],[10,9]]) {
+      p('oro', `${x-2},${y} ${x},${y-2} ${x+2},${y-1} ${x+1},${y+1}`);
+    }
+    r('rosa', 14, 8, 5); r('rosa', 14, 40, 5);
+    perfil(a, 16, 16, -1);
+    p('rubor', '14,18 18,18 19,23 17,27 17,30 14,31 12,28 14,24');
+    p('papel', '15,19 17,19 17,23 15,25 14,24');
+    l('papel', 15, 20, 10, 24); l('rubor', 18, 20, 22, 26);
+    l('plata', 10, 20, 10, 25); l('papel', 22, 24, 22, 29);
+    l('papel', 14, 30, 15, 34); l('rubor', 17, 29, 19, 32); l('rubor', 19, 32, 14, 35);
+    l('rosa', 12, 23, 19, 27); l('vino', 19, 27, 12, 33);
+    for (const [x,y] of [[4,7],[27,7],[4,39],[27,39]]) {
+      d('piedra', x, y, 2, 2); r('papel', x, y); r('plata', x - 1, y + 1, 3);
+    }
   },
 ];
 
@@ -403,9 +463,10 @@ export function ilustrarArcano(id, invertida, ancho = ANCHO_TAROT, paleta = pale
     raster = componer(ilustrarArcano(id, false, ANCHO_TAROT, paleta), invertida, ancho);
   } else {
     raster = superficie(ANCHO_TAROT, ALTO_TAROT);
-    const pincel = taller(raster.getContext('2d'), paleta);
-    marco(pincel);
-    escenas[id](pincel);
+    const dibujo = pincel(raster.getContext('2d'), paleta);
+    marco(dibujo);
+    dibujo.r('cielo', 2, 4, 28, 40);
+    escenas[id](dibujo);
   }
   if (rasteres.size >= 192) rasteres.delete(rasteres.keys().next().value);
   rasteres.set(clave, raster);
@@ -415,27 +476,23 @@ export function ilustrarArcano(id, invertida, ancho = ANCHO_TAROT, paleta = pale
 export function reversoArcano(paleta = paletaVigente()) {
   const raster = superficie(ANCHO_TAROT, ALTO_TAROT);
   const ctx = raster.getContext('2d');
-  const pincel = taller(ctx, paleta);
-  marco(pincel);
-  const { e, l, hoja, estrella } = pincel;
+  const dibujo = pincel(ctx, paleta);
+  marco(dibujo);
+  const { r, p, l, d } = dibujo;
   for (const girar of [false, true]) {
     ctx.save();
     if (girar) {
       ctx.translate(ANCHO_TAROT, ALTO_TAROT);
       ctx.scale(-1, -1);
     }
-    l('V', 31, 47, 23, 31, 2);
-    l('V', 23, 31, 27, 21, 2);
-    l('V', 27, 21, 32, 17, 2);
-    hoja('L', 25, 30, -1);
-    hoja('L', 26, 25, 1);
-    hoja('V', 29, 41, -1);
-    estrella('P', 32, 17, 4);
-    estrella('M', 44, 31, 4);
+    l('musgo', 9, 34, 15, 23); l('oro', 15, 23, 11, 12); l('oro', 11, 12, 14, 8);
+    p('musgo', '12,17 6,15 7,12 10,13'); p('oro', '12,15 14,11 19,10 18,13');
+    p('musgo', '13,23 8,21 7,18 11,19'); p('oro', '14,24 19,21 22,21 20,24');
+    d('vino', 14, 8, 3, 2); r('rosa', 13, 7, 3); r('luz', 14, 8);
     ctx.restore();
   }
-  e('M', 32, 48, 8, 10);
-  estrella('R', 32, 48, 6);
-  e('H', 32, 48, 2);
+  p('piedra', '16,18 22,24 16,30 10,24');
+  p('vino', '16,20 20,24 16,28 12,24');
+  r('rubor', 14, 23, 4, 2); r('luz', 15, 22, 2, 4);
   return raster;
 }

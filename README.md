@@ -49,6 +49,8 @@ npm test
 
 Corre las pruebas de simulación, colocación, combate, oleadas, tarot, audio y raster. No abren el navegador.
 
+Para un cambio visual, ejecutá `npm run audit:pixel` y revisá las capturas del juego. La instalación de PixelWright y el criterio de revisión están en la [auditoría local de pixel art](docs/ART_DIRECTION.md#auditoría-local-de-pixel-art).
+
 ## Documentación
 
 - [AGENTS.md](AGENTS.md) — reglas para quien modifique el proyecto

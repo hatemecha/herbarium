@@ -128,6 +128,7 @@
 .registro-lista button { gap: var(--medio-paso); }
 .registro-nombre { flex: 1; min-width: 0; }
 .registro-ficha { min-width: 0; font: 18px/1.35 "Terminus", sans-serif; }
+.registro-ficha > .pixel-posicion:has(.tarot-lamina) { margin-block-end: var(--medio-paso); }
 .registro-ficha h3 { font-size: 1em; font-weight: normal; color: var(--ink); }
 .registro-ficha p { margin: 8px 0; }
 .registro-ficha dl {
@@ -149,6 +150,7 @@
   }
   .registro-lista { display: flex; overflow-x: auto; }
   .registro-lista button { flex: 0 0 calc(12 * var(--casilla)); }
+  .registro-ficha > .pixel-posicion:has(.tarot-lamina) { margin-inline: auto; }
 }
 .pixel-posicion {
   position: relative;
@@ -161,8 +163,6 @@
   image-rendering: pixelated;
   pointer-events: none;
 }
-[data-raster-local] .pixel-posicion { overflow: clip; overflow-clip-margin: 1px; }
-[data-raster-local] .pixel-posicion > canvas { position: absolute; }
 .pixel-posicion > .tablero { pointer-events: auto; }
 .pixel-posicion[hidden],
 .raster-ui[hidden] { display: none; }
@@ -248,10 +248,11 @@
 .recompensa p .pixel-posicion { margin-inline: auto; }
 .recompensa button { padding-inline: 8px; color: var(--spark); }
 .recompensa button[hidden] { visibility: hidden; }
-.escenario-evento[data-evento="oleada"] { color: var(--ink); animation: aviso-oleada 2.2s steps(2, end) both; }
+.escenario-evento[data-evento="oleada"] { color: var(--ink); background: var(--bg); z-index: 4; }
+.escenario-evento[data-evento="oleada"] canvas { animation: aviso-oleada 2.2s steps(2, end) both; }
 @keyframes aviso-oleada { 0% { opacity: 0.45; } 15%, 80% { opacity: 1; } 100% { opacity: 0.55; } }
 .carta { position: relative; display: grid; place-items: center; min-width: 44px; min-height: 44px; padding: 0; border: 0; background: none; line-height: 0; cursor: pointer; }
-.carta { touch-action: none; user-select: none; -webkit-user-select: none; }
+.carta { touch-action: none; user-select: none; -webkit-user-select: none; -webkit-tap-highlight-color: transparent; }
 .carta-lienzo { display: block; image-rendering: pixelated; }
 .carta:focus-visible { outline: none; }
 .carta:disabled { cursor: default; }
@@ -352,7 +353,6 @@
 .tarot-dialogo h2:focus { outline: none; }
 .tarot-dialogo p { margin: .5rem 0; color: var(--tinta-lectura); }
 .tarot-dialogo .pixel-posicion { margin-inline: auto; }
-.tarot-dialogo [data-fase="pregunta"] .pixel-posicion > canvas { position: absolute; }
 .tarot-dialogo button {
   cursor: pointer;
   background: var(--tarot-papel) padding-box;
@@ -419,6 +419,7 @@
 }
 
 .herbario:has(.derrota:not([hidden])) :is(.herbario-barra, .catalogo) { display: none; }
+.herbario:has(.derrota-volver:not([hidden])) .catalogo { display: none; }
 .derrota [hidden], .derrota-volver[hidden] { display: none; }
 .derrota-volver {
   position: absolute;

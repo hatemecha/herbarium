@@ -55,6 +55,7 @@ Antes de crear o modificar cualquier elemento visible, leer `.agents/skills/herb
 - No modificar estadísticas, reglas, alcance ni temporización para corregir el dibujo. No introducir un motor, dependencia o rediseño general por preferencia. Las correcciones visuales solicitadas sí se permiten dentro de su alcance.
 - Si una implementación existente contradice esta norma, identificarla como deuda visual: el código es fuente de verdad del estado actual, no una autorización a replicar defectos. Las excepciones requieren justificación y revisión.
 - Ningún cambio visible se considera cerrado sin evidencia de escala real, contraste, grilla, movimiento si aplica y revisión de las resoluciones pertinentes. Pruebas verdes no equivalen a aprobación artística. Comunicar bloqueos y no afirmar aprobación del propietario.
+- Para cada cambio visible, ejecutar `npm run audit:pixel` y revisar su informe y las capturas a tamaño real. PixelWright comprueba los PNG nativos del juego y el verificador de bloques comprueba sus salidas en píxeles físicos. Aplicar la [auditoría de pixel art](docs/ART_DIRECTION.md#auditoría-local-de-pixel-art). La herramienta se instala en `.cache/` y los retoques propuestos se prueban sobre copias.
 
 ## Contrato sonoro
 

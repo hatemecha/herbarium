@@ -59,6 +59,29 @@ La comparación parte de `f731765`. La tipografía funciona como parte de la com
 
 Para revisar una salida, tomar un PNG físico en el juego real, registrar `data-escala-pixel` y comprobar a ojo la grilla y la legibilidad a tamaño nativo y a 2× o más.
 
+## Auditoría local de pixel art
+
+La auditoría usa Chrome, Node 24 y Python 3.10–3.13. Instalar una vez desde la raíz del repositorio. [PixelWright 0.31.0](https://github.com/m4bwav/pixelwright/releases/tag/v0.31.0)
+
+```powershell
+python -m venv .cache/pixelwright-venv
+git clone --depth 1 --branch v0.31.0 https://github.com/m4bwav/pixelwright.git .cache/pixelwright
+git -C .cache/pixelwright rev-parse HEAD
+.cache/pixelwright-venv/Scripts/python.exe -m pip install numpy==2.2.6 Pillow==11.3.0 playwright==1.61.0
+.cache/pixelwright-venv/Scripts/python.exe .cache/pixelwright/skills/pixelwright/scripts/pxw.py doctor
+npm run audit:pixel
+```
+
+El commit esperado es `df2693e1665f41de9f924bfe3332fbe48580fd68`. En macOS y Linux, usar `.cache/pixelwright-venv/bin/python` para los dos pasos de Python en el entorno. El comando abre Chrome con un servidor local temporal y guarda el informe, PNG físicos, vistas ampliadas, atlas y secuencias en `.cache/auditoria-pixel/actual/`. Para comparar, usar `npm run audit:pixel -- --salida .cache/auditoria-pixel/despues` y repetir en la base con la misma semilla, parámetros y entorno. Para capturar la versión previa a esta auditoría, servir ese árbol localmente y pasar `--url http://localhost:4190 --referencia`. Ese modo identifica explícitamente las láminas antiguas cuyo catálogo de tintas no se puede comprobar.
+
+- El inventario rasteriza matrices, variantes, iconos, glifos y las 44 orientaciones en su grilla nativa. Usa los roles de Original, Lunar y Brezo. PixelWright mide alfa binario y presupuesto de colores sobre copias, con ajuste de grilla, fondo y limpieza desactivados. El verificador compara la paleta y las dimensiones del PNG de entrada. Los retoques de `snap`, `clean` o `palette` se pueden ensayar sobre copias y se revisan a tamaño de juego antes de trasladar píxeles al código.
+- Para los recortes físicos, el informe registra origen, escala y cantidad de bloques inconsistentes. A 1×, las cartas, herramientas y retratos angostos se comparan con los píxeles opacos del raster. La evidencia de ampliación viene de las configuraciones con k ≥ 2. Las esquinas transparentes de cartas y herramientas dejan ver la grilla independiente del jardín. El informe cuenta esas esquinas por separado. Las motas de energía, el foco nativo y las superposiciones de transición se observan en las capturas completas. Se miden los recortes estables de cada superficie.
+- Revisar primero las capturas a tamaño real en el juego. Después usar el atlas y los detalles ampliados para corregir siluetas, grupos de píxeles y legibilidad. En combate, comprobar las señales con el jardín cargado. En el tarot, mirar la lectura de figuras y atributos en ambas orientaciones. En el laboratorio de audio se verifican controles HTML nativos, lectura y desbordamiento.
+
+### Láminas del tarot
+
+Los 22 arcanos mayores se dibujan como escenas originales a 32 × 48. La composición clásica guía las figuras, las poses y los atributos. El papel, la piedra, la tinta y los acentos se derivan de la paleta activa del jardín. El Loco, La Sacerdotisa y La Torre marcan las referencias de lectura para figura en movimiento, escena quieta y ruptura. El frente se gira 180° en la grilla lógica para la orientación invertida. [Láminas históricas de Pamela Colman Smith](https://en.wikisource.org/wiki/The_Pictorial_Key_to_the_Tarot)
+
 ## Paleta
 
 Desde **Pausa → Paleta de colores** se pueden elegir Original, Lunar y Brezo. Los acentos se aplican al jardín en el momento y la preferencia queda guardada en el navegador.

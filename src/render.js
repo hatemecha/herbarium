@@ -281,13 +281,16 @@ export function crearRenderer({ tablero, salida, roles, frames }) {
   }
 
   // Los gestos se dibujan en píxeles lógicos, con la misma paleta que el organismo.
-  function dibujarPlanta(ctx, planta, x, y, reducido) {
-    const frame = planta.fotograma();
-    // Compresión de un píxel, sin interpolar ni tocar la entidad.
+  function dibujarPlanta(ctx, planta, x, y, reducido, frame = planta.fotograma()) {
+    // El sombrero baja un píxel sobre el tallo. Cada fila conserva su dibujo.
     const contraccion = !reducido && planta.tipo.area && planta.disparo <= 0 &&
       planta.enfriamiento > 0 && planta.enfriamiento < .16;
-    if (contraccion) ctx.drawImage(frame, 0, 0, 16, 16, x, y + 1, 16, 15);
-    else ctx.drawImage(frame, x, y);
+    if (!contraccion) {
+      ctx.drawImage(frame, x, y);
+      return;
+    }
+    ctx.drawImage(frame, 0, 0, LADO, 11, x, y + 1, LADO, 11);
+    ctx.drawImage(frame, 0, 12, LADO, LADO - 12, x, y + 12, LADO, LADO - 12);
   }
 
   function gestoPlanta(planta, enemigos, t, reducido) {
@@ -466,10 +469,11 @@ export function crearRenderer({ tablero, salida, roles, frames }) {
         const d = reducido ? { x: 0, y: 0 } : planta.desplazamiento();
         ctxLuminosa.globalAlpha = planta.tipo.propia * planta.opacidad;
         const frame = planta.fotograma();
-        dibujarPlanta(ctxLuminosa, planta, x + d.x, y + d.y, reducido);
+        dibujarPlanta(ctxLuminosa, planta, x + d.x, y + d.y, reducido, frame);
         if (planta.destello > 0) {
           ctxLuminosa.globalAlpha = planta.opacidad * 0.65 * planta.destello / BALANCE.visual.destello;
-          ctxLuminosa.drawImage(siluetaDe(frame, planta.tipo.reflejo ? roles.ambiental : roles.marca), x + d.x, y + d.y);
+          const silueta = siluetaDe(frame, planta.tipo.reflejo ? roles.ambiental : roles.marca);
+          dibujarPlanta(ctxLuminosa, planta, x + d.x, y + d.y, reducido, silueta);
         }
         ctxLuminosa.globalAlpha = 1;
         if (planta.muerta) continue;

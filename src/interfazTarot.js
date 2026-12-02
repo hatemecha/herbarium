@@ -25,6 +25,7 @@ function crearLaminaArcano(carta, entorno) {
   return {
     salida,
     ajustar,
+    alinear: () => alinearSalida(salida, window.devicePixelRatio || 1),
     revelar(alGiro) {
       if (matchMedia('(prefers-reduced-motion: reduce)').matches) {
         alGiro?.();
@@ -86,6 +87,8 @@ export function mostrarTarotCatalogo(lista, ficha, cartas) {
   function ajustar() {
     lamina?.ajustar();
     for (const rotulo of [...rotulosLista, ...rotulosFicha]) rotulo.actualizar();
+    lamina?.alinear();
+    for (const rotulo of [...rotulosLista, ...rotulosFicha]) rotulo.alinear();
   }
 
   function mostrar(carta, boton) {

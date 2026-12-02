@@ -2,21 +2,21 @@
 // Pétalos: P/p (luz/sombra). Núcleo: n/N. Hojas: G/g/d (luz/base/sombra), h = brillo. Tallo: t. Tierra: m.
 export const MATRIZ = [
   '................',
-  '.......PP.......',
-  '.....PPnnPP.....',
-  '....PnNNNnPp....',
-  '....pPnNNnPp....',
-  '.....pPPPPPp....',
-  '......gGGg......',
-  '...dgG.tt.hh....',
-  '..dgGG.tt.hhG...',
-  '...dgG.tt.hd....',
-  '.....dGtt.......',
-  '.......t........',
+  '......P..p......',
+  '.....PPnnpp.....',
+  '...PPnNNNnPp....',
+  '....pPnNNPppp...',
+  '.....PPnPPPp....',
+  '......pPPpd.....',
+  '.......gt..hG...',
+  '..dGg..tt.hGgd..',
+  '...dGg.ttGgd....',
+  '....ddGttgd.....',
+  '......gt........',
   '......tt........',
-  '.......tt.......',
-  '....mmmttmmm....',
-  '...mmmmmmmmmm...',
+  '.......tg.......',
+  '....mmmtgdmm....',
+  '...mmmmdtdmmm...',
 ];
 
 export const CODIGOS = {
@@ -38,10 +38,10 @@ export const NUCLEO = { x: 8, y: 4 };
 // Parches sobre MATRIZ. El fotograma 0 es la forma de reposo.
 export const VARIANTES = [
   [],
-  [[3, 6, 'd']],
+  [[3, 7, 'g'], [2, 8, '.'], [3, 8, 'G'], [4, 8, 'g']],
   [[7, 3, 'n'], [8, 3, 'n']],
-  [[12, 8, '.'], [12, 7, 'G']],
-  [[7, 11, '.'], [6, 11, 't']],
+  [[12, 7, '.'], [12, 8, 'G'], [13, 7, 'h']],
+  [[7, 11, 'g'], [6, 11, 't'], [6, 12, 'd']],
 ];
 
 // Ritmo irregular a propósito: la planta respira sin repetir un compás mecánico.

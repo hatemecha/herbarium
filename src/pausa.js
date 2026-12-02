@@ -108,7 +108,7 @@ export function crearPausa({ contenedor, boton, frames, roles, reducido, descubr
       </header>
       <div class="pausa-acciones paletas" role="group" aria-label="Paleta de colores"></div>
     </section>
-    <section data-vista="sonido" data-raster-local hidden>
+    <section data-vista="sonido" hidden>
       <header class="registro-cabecera">
         <h2>Sonido</h2>
         <button type="button" data-accion="volver">Volver</button>
@@ -247,13 +247,13 @@ export function crearPausa({ contenedor, boton, frames, roles, reducido, descubr
     principal?.ajustar(zoom);
     ajustarTarot?.();
     for (const miniatura of miniaturas) miniatura.ajustar(2);
-    controlesAudio.ajustar();
     actualizarRotulos();
     // Las cajas de texto pueden cambiar el alto de las filas y centrar de nuevo el diálogo.
     alinearSalida(central.lienzo, dpr);
     if (principal) alinearSalida(principal.lienzo, dpr);
     for (const miniatura of miniaturas) alinearSalida(miniatura.lienzo, dpr);
     actualizarRotulos();
+    controlesAudio.ajustar();
   }
 
   function animar(ahora) {
@@ -346,6 +346,7 @@ export function crearPausa({ contenedor, boton, frames, roles, reducido, descubr
     ajustar();
     dialogo.setAttribute('aria-label', dialogo.querySelector('section:not([hidden]) h2').textContent);
     dialogo.querySelector(foco)?.focus({ preventScroll: true });
+    controlesAudio.alinear();
     alCambiarVista?.(anterior, vista);
   }
 
