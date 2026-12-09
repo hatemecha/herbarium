@@ -1,0 +1,13 @@
+node_modules/
+.DS_Store
+Thumbs.db
+Desktop.ini
+*.log
+.env
+.env.*
+*.local
+.cache/
+.impeccable/
+__pycache__/
+*.pyc
+*.pyo

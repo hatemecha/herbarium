@@ -1,0 +1,143 @@
+{
+  "escritorio": {
+    "viewport": [
+      1280,
+      800
+    ],
+    "dpr": 1,
+    "tactilEmulado": false,
+    "movimientoReducido": false,
+    "paletaAlternativa": false,
+    "cartas": [
+      "IV · El Emperador · Derecha",
+      "XIV · La Templanza · Invertida",
+      "XV · El Diablo · Derecha",
+      "VII · El Carro · Derecha",
+      "XVIII · La Luna · Derecha",
+      "IX · El Ermitaño · Derecha",
+      "II · La Sacerdotisa · Derecha"
+    ],
+    "bloquesFisicos": [
+      {
+        "escala": 3,
+        "distintos": 0
+      }
+    ],
+    "dibujo400Ms": [
+      7.5,
+      7.600000001490116,
+      7.699999999254942,
+      7.800000000745058,
+      7.800000000745058,
+      7.899999998509884,
+      8,
+      8,
+      8,
+      8.099999997764826,
+      8.100000001490116,
+      8.100000001490116,
+      8.199999999254942,
+      8.300000000745058,
+      8.300000000745058,
+      8.5,
+      9,
+      9,
+      9.199999999254942,
+      9.199999999254942,
+      9.300000000745058,
+      9.600000001490116,
+      9.799999997019768,
+      9.899999998509884,
+      10.800000000745058,
+      10.800000000745058,
+      11.300000000745058,
+      11.400000002235174,
+      11.699999999254942,
+      13
+    ]
+  },
+  "vertical": {
+    "viewport": [
+      390,
+      844
+    ],
+    "dpr": 1.25,
+    "tactilEmulado": true,
+    "movimientoReducido": true,
+    "paletaAlternativa": false,
+    "cartas": [
+      "El Loco · Derecha",
+      "XX · El Juicio · Derecha"
+    ],
+    "bloquesFisicos": [
+      {
+        "escala": 3,
+        "distintos": 0
+      }
+    ],
+    "dibujo400Ms": []
+  },
+  "horizontal": {
+    "viewport": [
+      844,
+      390
+    ],
+    "dpr": 2,
+    "tactilEmulado": true,
+    "movimientoReducido": false,
+    "paletaAlternativa": true,
+    "cartas": [
+      "XV · El Diablo · Derecha",
+      "VI · Los Enamorados · Invertida"
+    ],
+    "bloquesFisicos": [
+      {
+        "escala": 3,
+        "distintos": 0
+      }
+    ],
+    "dibujo400Ms": []
+  },
+  "dpr-15": {
+    "viewport": [
+      1024,
+      768
+    ],
+    "dpr": 1.5,
+    "tactilEmulado": false,
+    "movimientoReducido": true,
+    "paletaAlternativa": false,
+    "cartas": [
+      "V · El Hierofante · Derecha",
+      "XV · El Diablo · Derecha"
+    ],
+    "bloquesFisicos": [
+      {
+        "escala": 5,
+        "distintos": 0
+      }
+    ],
+    "dibujo400Ms": []
+  },
+  "dpr-3": {
+    "viewport": [
+      390,
+      844
+    ],
+    "dpr": 3,
+    "tactilEmulado": true,
+    "movimientoReducido": false,
+    "paletaAlternativa": false,
+    "cartas": [
+      "El Loco · Derecha",
+      "XX · El Juicio · Derecha"
+    ],
+    "bloquesFisicos": [
+      {
+        "escala": 6,
+        "distintos": 0
+      }
+    ],
+    "dibujo400Ms": []
+  }
+}

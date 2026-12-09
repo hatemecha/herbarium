@@ -1,0 +1,15 @@
+{
+  "name": "herbarium",
+  "version": "0.1.0-beta.1",
+  "private": true,
+  "type": "module",
+  "description": "Defensa de un jardín que crece en la oscuridad. Partida continua con oleadas procedurales.",
+  "scripts": {
+    "start": "node servidor.mjs",
+    "test": "node --test",
+    "audit:pixel": "node scripts/auditar-pixel.mjs"
+  },
+  "engines": {
+    "node": "^24.0.0"
+  }
+}
